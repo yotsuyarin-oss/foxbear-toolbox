@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat Archive Lab｜聊天档案实验室</title>
+<style>
+:root{
+  --bg:#f4f1eb;--panel:#fffdfa;--ink:#262523;--muted:#77716a;--line:#ddd6cd;
+  --soft:#eee8df;--soft2:#f8f4ee;--ok:#385f48;--warn:#8a5b26;--bad:#8a3838;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f3efe8,#f8f6f2 52%,#eee9e1);color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;
+padding:max(18px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom));}
+.wrap{max-width:1050px;margin:auto}
+h1{font-size:30px;margin:2px 0 8px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px}
+p{line-height:1.75}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:rgba(255,253,250,.96);border:1px solid var(--line);border-radius:22px;padding:18px;
+box-shadow:0 10px 32px rgba(55,47,38,.07);margin-bottom:14px}
+.drop{border:1.5px dashed #beb6ab;border-radius:18px;padding:28px 16px;text-align:center;background:var(--soft2);cursor:pointer}
+.drop.drag{background:#eee7dc;border-color:#999084}
+input[type=file]{display:none}
+button,.btn{border:1px solid #d4ccc1;background:#fffaf3;color:var(--ink);border-radius:14px;padding:11px 14px;
+font-size:14px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#2e2d2a;color:white;border-color:#2e2d2a}
+button.ghost{background:transparent}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--soft2);border:1px solid var(--line);border-radius:15px;padding:13px}
+.stat b{font-size:22px;display:block;margin-bottom:2px}
+.stat span{font-size:12px;color:var(--muted)}
+.filelist{margin:12px 0 0;padding:0;list-style:none}
+.filelist li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #eee8e0;padding:10px 2px;font-size:13px}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.tabs{display:flex;gap:8px;overflow:auto;padding-bottom:4px}
+.tab{white-space:nowrap}
+.tab.active{background:#2e2d2a;color:white;border-color:#2e2d2a}
+.view{display:none}.view.active{display:block}
+.controls{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:12px 0}
+input[type=text],select,input[type=date]{width:100%;border:1px solid #d8d0c6;border-radius:12px;padding:11px 12px;background:white;font-size:14px;color:var(--ink)}
+.results{max-height:560px;overflow:auto;border-top:1px solid var(--line)}
+.item{padding:13px 2px;border-bottom:1px solid #eee8e0}
+.title{font-weight:750;margin-bottom:5px}
+.meta{font-size:11px;color:var(--muted);margin-bottom:7px}
+.snip{font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+details{border-top:1px solid #eee8e0;padding:10px 0}
+summary{cursor:pointer;font-weight:700}
+pre{white-space:pre-wrap;word-break:break-word;background:#f3eee7;border-radius:14px;padding:12px;font-size:12px;max-height:380px;overflow:auto}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.badge{display:inline-block;border-radius:999px;padding:4px 8px;background:var(--soft);font-size:11px;color:#625c55;margin-right:5px}
+.progress{height:8px;background:#ebe5dd;border-radius:99px;overflow:hidden;margin:12px 0}
+.progress>div{height:100%;width:0;background:#494742;transition:width .2s ease}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.controls{grid-template-columns:1fr}.filelist li{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="badge">OFFLINE</div><div class="badge">NO UPLOAD</div>
+    <h1>Chat Archive Lab</h1>
+    <p class="sub">把分卷 JSON 合成一份，并做最基本的去重、检查、搜索和导出。所有处理都在当前浏览器里完成。</p>
+    <label id="drop" class="drop">
+      <input id="files" type="file" accept=".json,application/json" multiple>
+      <b>把 001 / 002 / 003 拖到这里</b><br>
+      <span class="note">或点这里选择多个 JSON。顺序不重要。</span>
+    </label>
+    <ul id="filelist" class="filelist"></ul>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="row">
+      <button id="mergeBtn" class="primary" disabled>合并并建立索引</button>
+      <button id="resetBtn" disabled>清空</button>
+      <span id="status" class="note">等待文件。</span>
+    </div>
+  </div>
+
+  <div id="work" style="display:none">
+    <div class="panel">
+      <div class="grid">
+        <div class="stat"><b id="sFiles">0</b><span>读取文件</span></div>
+        <div class="stat"><b id="sConv">0</b><span>合并会话</span></div>
+        <div class="stat"><b id="sDup">0</b><span>重复会话处理</span></div>
+        <div class="stat"><b id="sMsg">0</b><span>可检索消息</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="summary">摘要</button>
+        <button class="tab" data-tab="search">搜索</button>
+        <button class="tab" data-tab="export">导出</button>
+        <button class="tab" data-tab="log">合并日志</button>
+      </div>
+    </div>
+
+    <div id="summary" class="panel view active">
+      <h2>档案健康检查</h2>
+      <div id="health"></div>
+      <details><summary>识别到的数据结构</summary><pre id="shape"></pre></details>
+    </div>
+
+    <div id="search" class="panel view">
+      <h2>搜索历史</h2>
+      <div class="controls">
+        <input id="q" type="text" placeholder="输入关键词，支持普通文本搜索">
+        <select id="role">
+          <option value="">全部角色</option>
+          <option value="user">user</option>
+          <option value="assistant">assistant</option>
+          <option value="system">system</option>
+          <option value="tool">tool</option>
+        </select>
+        <select id="limit">
+          <option value="50">最多 50 条</option>
+          <option value="100">最多 100 条</option>
+          <option value="300">最多 300 条</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="searchBtn" class="primary">搜索</button>
+        <button id="clearSearch">清除</button>
+        <span id="searchStat" class="note"></span>
+      </div>
+      <div id="results" class="results"></div>
+    </div>
+
+    <div id="export" class="panel view">
+      <h2>导出</h2>
+      <p class="note">不会修改原文件。浏览器只会生成新的下载文件。</p>
+      <div class="row">
+        <button id="downloadJson" class="primary">下载合并后的 JSON</button>
+        <button id="downloadIndex">下载会话索引 CSV</button>
+        <button id="downloadLog">下载合并报告 TXT</button>
+      </div>
+      <details>
+        <summary>导出策略说明</summary>
+        <p class="note">
+        若输入是顶层数组，则导出数组。若输入文件主要采用 <code>{"conversations":[...]}</code> 结构，
+        则会以第一份此类文件为外壳并替换 conversations。重复会话优先按 id / conversation_id / uuid 识别；
+        有 mapping 时会尝试合并节点，并保留较新的 update_time。
+        </p>
+      </details>
+    </div>
+
+    <div id="log" class="panel view">
+      <h2>合并日志</h2>
+      <pre id="logText"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+let loadedFiles=[];
+let parsedFiles=[];
+let mergedConversations=[];
+let mergedOutput=null;
+let messageIndex=[];
+let mergeLog=[];
+let duplicateCount=0;
+let dominantShape='array';
+
+const $=id=>document.getElementById(id);
+const drop=$('drop'), fileInput=$('files');
+
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{
+  e.preventDefault();drop.classList.remove('drag');
+  if(e.dataTransfer.files?.length) setFiles([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change',()=>setFiles([...fileInput.files]));
+
+function setFiles(files){
+  loadedFiles=files.filter(f=>/\.json$/i.test(f.name)||f.type.includes('json'));
+  $('filelist').innerHTML=loadedFiles.map(f=>'<li><span>'+escapeHtml(f.name)+'</span><span>'+formatBytes(f.size)+'</span></li>').join('');
+  $('mergeBtn').disabled=!loadedFiles.length;
+  $('resetBtn').disabled=!loadedFiles.length;
+  $('status').textContent=loadedFiles.length?'已选择 '+loadedFiles.length+' 个文件。':'等待文件。';
+  $('bar').style.width='0%';
+}
+$('resetBtn').onclick=()=>{loadedFiles=[];parsedFiles=[];mergedConversations=[];mergedOutput=null;messageIndex=[];mergeLog=[];duplicateCount=0;fileInput.value='';$('filelist').innerHTML='';$('mergeBtn').disabled=true;$('resetBtn').disabled=true;$('work').style.display='none';$('status').textContent='等待文件。';$('bar').style.width='0%'};
+
+$('mergeBtn').onclick=async()=>{
+  try{
+    $('mergeBtn').disabled=true;
+    parsedFiles=[];mergeLog=[];duplicateCount=0;messageIndex=[];
+    for(let i=0;i<loadedFiles.length;i++){
+      $('status').textContent='读取 '+loadedFiles[i].name+'…';
+      $('bar').style.width=Math.round((i/Math.max(1,loadedFiles.length))*35)+'%';
+      const text=await loadedFiles[i].text();
+      const data=JSON.parse(text);
+      const info=detectShape(data);
+      parsedFiles.push({file:loadedFiles[i],data,info});
+      mergeLog.push('READ  '+loadedFiles[i].name+'  shape='+info.type+'  conversations='+info.conversations.length);
+    }
+    $('bar').style.width='42%';
+    buildMerged();
+    $('bar').style.width='72%';
+    buildMessageIndex();
+    $('bar').style.width='100%';
+    renderAll();
+    $('work').style.display='block';
+    $('status').textContent='完成。原文件没有被修改。';
+  }catch(err){
+    console.error(err);
+    $('status').innerHTML='<span class="bad">失败：'+escapeHtml(String(err.message||err))+'</span>';
+  }finally{
+    $('mergeBtn').disabled=!loadedFiles.length;
+  }
+};
+
+function detectShape(data){
+  if(Array.isArray(data)) return {type:'array',conversations:data};
+  if(data && typeof data==='object'){
+    if(Array.isArray(data.conversations)) return {type:'object.conversations',conversations:data.conversations};
+    if(Array.isArray(data.items)) return {type:'object.items',conversations:data.items};
+    const vals=Object.values(data);
+    if(vals.length && vals.every(v=>v && typeof v==='object' && !Array.isArray(v)))
+      return {type:'object.map',conversations:vals};
+  }
+  throw new Error('无法识别 JSON 顶层结构');
+}
+
+function buildMerged(){
+  const shapeCounts={};
+  parsedFiles.forEach(p=>shapeCounts[p.info.type]=(shapeCounts[p.info.type]||0)+1);
+  dominantShape=Object.entries(shapeCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'array';
+
+  const byKey=new Map();
+  const noKey=[];
+  for(const p of parsedFiles){
+    for(const conv of p.info.conversations){
+      if(!conv || typeof conv!=='object'){continue}
+      const key=conversationKey(conv);
+      if(!key){noKey.push(conv);continue}
+      if(!byKey.has(key)){
+        byKey.set(key,structuredCloneSafe(conv));
+      }else{
+        duplicateCount++;
+        const old=byKey.get(key);
+        const merged=mergeConversation(old,conv);
+        byKey.set(key,merged);
+        mergeLog.push('MERGE duplicate '+key+'  ['+(old.title||'无标题')+']');
+      }
+    }
+  }
+  mergedConversations=[...byKey.values(),...noKey.map(structuredCloneSafe)];
+  mergedConversations.sort((a,b)=>(numberish(a.create_time)||0)-(numberish(b.create_time)||0));
+
+  if(dominantShape==='object.conversations'){
+    const base=parsedFiles.find(p=>p.info.type==='object.conversations')?.data||{};
+    mergedOutput={...structuredCloneSafe(base),conversations:mergedConversations};
+  }else if(dominantShape==='object.items'){
+    const base=parsedFiles.find(p=>p.info.type==='object.items')?.data||{};
+    mergedOutput={...structuredCloneSafe(base),items:mergedConversations};
+  }else{
+    mergedOutput=mergedConversations;
+  }
+  mergeLog.push('DONE  merged='+mergedConversations.length+' duplicates='+duplicateCount);
+}
+
+function conversationKey(c){
+  const id=c.id??c.conversation_id??c.uuid??c.conversationId;
+  if(id!==undefined && id!==null && String(id).trim()) return 'id:'+String(id);
+  const title=(c.title||'').trim();
+  const ct=numberish(c.create_time);
+  if(title && ct) return 'fallback:'+title+'|'+ct;
+  return null;
+}
+
+function mergeConversation(a,b){
+  const aUpdate=numberish(a.update_time), bUpdate=numberish(b.update_time);
+  const newer=bUpdate>=aUpdate?b:a;
+  const older=newer===b?a:b;
+  const out={...structuredCloneSafe(older),...structuredCloneSafe(newer)};
+  if(a.mapping||b.mapping){
+    out.mapping={...(a.mapping||{})};
+    for(const [k,v] of Object.entries(b.mapping||{})){
+      if(!(k in out.mapping)) out.mapping[k]=structuredCloneSafe(v);
+      else out.mapping[k]=preferRicher(out.mapping[k],v);
+    }
+  }
+  if(Array.isArray(a.messages)||Array.isArray(b.messages)){
+    out.messages=dedupeMessages([...(a.messages||[]),...(b.messages||[])]);
+  }
+  return out;
+}
+
+function preferRicher(a,b){
+  const sa=safeSize(a), sb=safeSize(b);
+  const at=numberish(a?.message?.create_time)||numberish(a?.create_time);
+  const bt=numberish(b?.message?.create_time)||numberish(b?.create_time);
+  if(bt && at && bt!==at) return bt>at?structuredCloneSafe(b):structuredCloneSafe(a);
+  return sb>=sa?structuredCloneSafe(b):structuredCloneSafe(a);
+}
+
+function dedupeMessages(arr){
+  const m=new Map(), rest=[];
+  for(const x of arr){
+    const k=x?.id??x?.message_id??x?.uuid;
+    if(k==null){rest.push(x);continue}
+    if(!m.has(String(k)))m.set(String(k),x);
+    else m.set(String(k),preferRicher(m.get(String(k)),x));
+  }
+  return [...m.values(),...rest];
+}
+
+function buildMessageIndex(){
+  messageIndex=[];
+  for(let ci=0;ci<mergedConversations.length;ci++){
+    const c=mergedConversations[ci];
+    const title=c.title||'(无标题)';
+    if(c.mapping && typeof c.mapping==='object'){
+      for(const [nodeId,node] of Object.entries(c.mapping)){
+        const msg=node?.message;
+        if(!msg)continue;
+        const text=messageText(msg);
+        if(!text)continue;
+        messageIndex.push({
+          conversationIndex:ci,conversationKey:conversationKey(c)||'index:'+ci,
+          title,nodeId,role:msg?.author?.role||msg?.role||'unknown',
+          time:numberish(msg.create_time)||numberish(node.create_time)||0,
+          text
+        });
+      }
+    }
+    if(Array.isArray(c.messages)){
+      c.messages.forEach((msg,mi)=>{
+        const text=messageText(msg);
+        if(!text)return;
+        messageIndex.push({
+          conversationIndex:ci,conversationKey:conversationKey(c)||'index:'+ci,
+          title,nodeId:String(msg.id??mi),role:msg?.author?.role||msg?.role||'unknown',
+          time:numberish(msg.create_time)||0,text
+        });
+      });
+    }
+  }
+  const uniq=new Map();
+  for(const m of messageIndex){
+    const k=m.conversationKey+'|'+m.nodeId+'|'+m.role+'|'+m.text.slice(0,80);
+    if(!uniq.has(k))uniq.set(k,m);
+  }
+  messageIndex=[...uniq.values()].sort((a,b)=>(a.time||0)-(b.time||0));
+}
+
+function messageText(msg){
+  const c=msg?.content;
+  if(!c && typeof msg?.text==='string') return msg.text;
+  if(typeof c==='string')return c;
+  if(Array.isArray(c))return c.map(partToText).filter(Boolean).join('\n');
+  if(c && typeof c==='object'){
+    if(Array.isArray(c.parts)) return c.parts.map(partToText).filter(Boolean).join('\n');
+    if(typeof c.text==='string')return c.text;
+    if(typeof c.result==='string')return c.result;
+  }
+  return '';
+}
+function partToText(p){
+  if(typeof p==='string')return p;
+  if(p && typeof p==='object'){
+    if(typeof p.text==='string')return p.text;
+    if(typeof p.content==='string')return p.content;
+  }
+  return '';
+}
+
+function renderAll(){
+  $('sFiles').textContent=parsedFiles.length;
+  $('sConv').textContent=mergedConversations.length;
+  $('sDup').textContent=duplicateCount;
+  $('sMsg').textContent=messageIndex.length;
+  const missingIds=mergedConversations.filter(c=>!conversationKey(c)).length;
+  const emptyTitles=mergedConversations.filter(c=>!c.title).length;
+  const withMapping=mergedConversations.filter(c=>c.mapping&&typeof c.mapping==='object').length;
+  const dates=messageIndex.map(x=>x.time).filter(Boolean).sort((a,b)=>a-b);
+  let health='';
+  health+='<p><span class="ok">✓</span> 已从 '+parsedFiles.length+' 个文件抽取并合并会话。</p>';
+  health+='<p><span class="'+(duplicateCount?'warn':'ok')+'">'+(duplicateCount?'△':'✓')+'</span> 重复会话：'+duplicateCount+'。重复项已尝试合并，而不是简单丢弃。</p>';
+  health+='<p><span class="'+(missingIds?'warn':'ok')+'">'+(missingIds?'△':'✓')+'</span> 无稳定 ID 的会话：'+missingIds+'。</p>';
+  health+='<p><span class="'+(emptyTitles?'warn':'ok')+'">'+(emptyTitles?'△':'✓')+'</span> 无标题会话：'+emptyTitles+'。</p>';
+  health+='<p><span class="ok">✓</span> 含 mapping 的会话：'+withMapping+' / '+mergedConversations.length+'。</p>';
+  if(dates.length)health+='<p><span class="ok">✓</span> 可检索消息时间跨度：'+fmtDate(dates[0])+' ～ '+fmtDate(dates.at(-1))+'。</p>';
+  health+='<p class="note">注意：这是保守型本地合并器。它不会声称自己能修复所有未知的 ChatGPT 导出格式；遇到无法识别的数据，会优先报错而不是悄悄吞掉。</p>';
+  $('health').innerHTML=health;
+  $('shape').textContent=parsedFiles.map(p=>p.file.name+'\n  '+p.info.type+'\n  conversations='+p.info.conversations.length).join('\n\n');
+  $('logText').textContent=mergeLog.join('\n');
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');$(b.dataset.tab).classList.add('active');
+});
+
+$('searchBtn').onclick=runSearch;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch()});
+$('clearSearch').onclick=()=>{$('q').value='';$('results').innerHTML='';$('searchStat').textContent=''};
+function runSearch(){
+  const q=$('q').value.trim().toLowerCase();
+  const role=$('role').value;
+  const limit=+$('limit').value;
+  if(!q){$('searchStat').textContent='请输入关键词。';return}
+  const hits=[];
+  for(const m of messageIndex){
+    if(role && m.role!==role)continue;
+    const pos=m.text.toLowerCase().indexOf(q);
+    if(pos<0)continue;
+    hits.push({...m,pos});
+    if(hits.length>=limit)break;
+  }
+  $('searchStat').textContent='找到 '+hits.length+' 条'+(hits.length>=limit?'（已到显示上限）':'')+'。';
+  $('results').innerHTML=hits.map(h=>{
+    const start=Math.max(0,h.pos-90), end=Math.min(h.text.length,h.pos+q.length+170);
+    let sn=h.text.slice(start,end);
+    if(start)sn='…'+sn;if(end<h.text.length)sn+='…';
+    return '<div class="item"><div class="title">'+escapeHtml(h.title)+'</div>'+
+      '<div class="meta">'+escapeHtml(h.role)+' · '+(h.time?fmtDate(h.time):'时间未知')+'</div>'+
+      '<div class="snip">'+escapeHtml(sn)+'</div></div>';
+  }).join('')||'<p class="note">没有结果。</p>';
+}
+
+$('downloadJson').onclick=()=>{
+  const txt=JSON.stringify(mergedOutput,null,2);
+  downloadBlob(txt,'chat_export_merged.json','application/json;charset=utf-8');
+};
+$('downloadIndex').onclick=()=>{
+  const rows=[['title','conversation_key','create_time','update_time','message_count']];
+  mergedConversations.forEach((c,i)=>{
+    rows.push([
+      c.title||'',conversationKey(c)||'index:'+i,
+      c.create_time??'',c.update_time??'',countMessages(c)
+    ]);
+  });
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  downloadBlob('\ufeff'+csv,'chat_export_index.csv','text/csv;charset=utf-8');
+};
+$('downloadLog').onclick=()=>{
+  let report='Chat Archive Lab Merge Report\n\n';
+  report+='Files: '+parsedFiles.length+'\n';
+  report+='Merged conversations: '+mergedConversations.length+'\n';
+  report+='Duplicates merged: '+duplicateCount+'\n';
+  report+='Searchable messages: '+messageIndex.length+'\n\n';
+  report+=mergeLog.join('\n');
+  downloadBlob(report,'chat_export_merge_report.txt','text/plain;charset=utf-8');
+};
+
+function countMessages(c){
+  if(c.mapping&&typeof c.mapping==='object') return Object.values(c.mapping).filter(n=>n?.message).length;
+  if(Array.isArray(c.messages))return c.messages.length;
+  return 0;
+}
+function downloadBlob(text,name,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+}
+function csvCell(v){const s=String(v??'');return '"'+s.replaceAll('"','""')+'"'}
+function numberish(v){const n=Number(v);return Number.isFinite(n)?n:0}
+function safeSize(v){try{return JSON.stringify(v).length}catch{return 0}}
+function structuredCloneSafe(v){try{return structuredClone(v)}catch{return JSON.parse(JSON.stringify(v))}}
+function fmtDate(t){
+  const n=numberish(t); if(!n)return '';
+  const d=new Date(n<1e12?n*1000:n);
+  return Number.isNaN(d.getTime())?String(t):d.toLocaleString();
+}
+function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB'}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+</script>
+</body>
+</html>
