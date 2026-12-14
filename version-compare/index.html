@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Version Compare｜长文本版本比较器</title>
+<style>
+:root{--bg:#f3f0ea;--p:#fffdfa;--ink:#262421;--muted:#766f67;--line:#ddd5cb;--add:#e8f5ea;--del:#fae9e7;--same:#f8f5f0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f1ece5,#faf8f4);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;padding:max(16px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:1180px;margin:auto}.panel{background:rgba(255,253,250,.97);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 8px 26px rgba(50,42,34,.06)}
+h1{font-size:29px;margin:3px 0 7px}.sub,.note{color:var(--muted);line-height:1.65}.note{font-size:12px}.badge{display:inline-block;background:#ece5dc;padding:4px 8px;border-radius:999px;font-size:11px;color:#625b54;margin-right:5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.label{font-weight:750;margin-bottom:6px}.editor{width:100%;min-height:300px;border:1px solid #d7cfc5;border-radius:12px;padding:12px;background:#fff;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}button{border:1px solid #d4ccc2;background:#fffaf3;border-radius:11px;padding:9px 11px;font-weight:700;color:var(--ink);cursor:pointer}button.primary{background:#2e2c29;color:#fff;border-color:#2e2c29}
+.stats{display:flex;gap:7px;flex-wrap:wrap}.stat{border-radius:999px;padding:6px 10px;font-size:12px;background:#eee8df}.diff{border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:65vh}.line{display:grid;grid-template-columns:48px 48px 28px 1fr;border-bottom:1px solid rgba(0,0,0,.045);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.line>div{padding:5px 7px}.ln{color:#91897f;text-align:right;border-right:1px solid rgba(0,0,0,.05)}.mark{text-align:center;font-weight:800}.text{white-space:pre-wrap;word-break:break-word}
+.line.add{background:var(--add)}.line.del{background:var(--del)}.line.same{background:var(--same)}.hiddenSame{display:none}
+input[type=file]{display:none}.fileBtn{display:inline-block;border:1px solid #d4ccc2;background:#fffaf3;border-radius:10px;padding:7px 9px;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.editor{min-height:220px}.line{grid-template-columns:38px 38px 24px 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="panel">
+  <span class="badge">OFFLINE</span><span class="badge">LINE DIFF</span>
+  <h1>Version Compare</h1>
+  <p class="sub">比较两份很长的设定、Prompt、故事定稿或说明文档。重点不是“哪个更好”，而是先看清楚到底改了什么。</p>
+</div>
+
+<div class="panel">
+  <div class="cols">
+    <div>
+      <div class="label">旧版本 A</div>
+      <div class="row"><label class="fileBtn">读文件<input id="fileA" type="file" accept=".txt,.md,.json,text/plain,text/markdown,application/json"></label><span id="nameA" class="note"></span></div>
+      <textarea id="a" class="editor" placeholder="粘贴旧版本"></textarea>
+    </div>
+    <div>
+      <div class="label">新版本 B</div>
+      <div class="row"><label class="fileBtn">读文件<input id="fileB" type="file" accept=".txt,.md,.json,text/plain,text/markdown,application/json"></label><span id="nameB" class="note"></span></div>
+      <textarea id="b" class="editor" placeholder="粘贴新版本"></textarea>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="compare" class="primary">比较</button>
+    <button id="swap">交换 A / B</button>
+    <button id="toggleSame">隐藏未变化行</button>
+    <button id="export" disabled>导出 HTML 报告</button>
+    <span id="status" class="note"></span>
+  </div>
+</div>
+
+<div id="resultPanel" class="panel" style="display:none">
+  <div class="stats">
+    <span class="stat">+ <b id="adds">0</b> 行</span>
+    <span class="stat">− <b id="dels">0</b> 行</span>
+    <span class="stat">= <b id="same">0</b> 行</span>
+  </div>
+  <p class="note">绿色是 B 新增，红色是 A 删除。为了避免“看起来像修改”却其实是两段完全不同的话，本工具不擅自把删行和增行强行配成一句修改。</p>
+  <div id="diff" class="diff"></div>
+</div>
+</div>
+<script>
+'use strict';
+var lastOps=[],sameHidden=false;
+function $(id){return document.getElementById(id)}
+async function loadFile(input,target,name){
+  var f=input.files[0];if(!f)return;$(target).value=await f.text();$(name).textContent=f.name;
+}
+$('fileA').onchange=function(){loadFile($('fileA'),'a','nameA')};
+$('fileB').onchange=function(){loadFile($('fileB'),'b','nameB')};
+$('swap').onclick=function(){var t=$('a').value;$('a').value=$('b').value;$('b').value=t;var n=$('nameA').textContent;$('nameA').textContent=$('nameB').textContent;$('nameB').textContent=n};
+$('toggleSame').onclick=function(){sameHidden=!sameHidden;document.querySelectorAll('.line.same').forEach(function(x){x.classList.toggle('hiddenSame',sameHidden)});$('toggleSame').textContent=sameHidden?'显示未变化行':'隐藏未变化行'};
+
+$('compare').onclick=function(){
+  var A=normalize($('a').value).split('\n'),B=normalize($('b').value).split('\n');
+  if(A.length===1&&A[0]===''&&B.length===1&&B[0]===''){$('status').textContent='两边都是空的。';return}
+  var cells=(A.length+1)*(B.length+1);
+  if(cells>5000000){$('status').textContent='文本行数太多，完整 LCS 会占用太多内存。请先按章节分段比较。';return}
+  $('status').textContent='计算中…';
+  setTimeout(function(){
+    lastOps=diffLCS(A,B);render(lastOps);$('export').disabled=false;$('status').textContent='完成：A '+A.length+' 行 / B '+B.length+' 行。';
+  },10);
+};
+function normalize(s){return s.replace(/\r\n/g,'\n').replace(/\r/g,'\n')}
+function diffLCS(a,b){
+  var n=a.length,m=b.length,dp=new Array(n+1);
+  for(var i=0;i<=n;i++)dp[i]=new Uint32Array(m+1);
+  for(i=n-1;i>=0;i--){for(var j=m-1;j>=0;j--){dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1])}}
+  var ops=[],x=0,y=0,la=1,lb=1;
+  while(x<n&&y<m){
+    if(a[x]===b[y]){ops.push({t:'same',a:la++,b:lb++,s:a[x]});x++;y++}
+    else if(dp[x+1][y]>=dp[x][y+1]){ops.push({t:'del',a:la++,b:null,s:a[x++]})}
+    else{ops.push({t:'add',a:null,b:lb++,s:b[y++]})}
+  }
+  while(x<n)ops.push({t:'del',a:la++,b:null,s:a[x++]});
+  while(y<m)ops.push({t:'add',a:null,b:lb++,s:b[y++]});
+  return ops;
+}
+function render(ops){
+  var add=0,del=0,same=0,out='';
+  ops.forEach(function(o){
+    if(o.t==='add')add++;else if(o.t==='del')del++;else same++;
+    var mark=o.t==='add'?'+':o.t==='del'?'−':' ';
+    out+='<div class="line '+o.t+(sameHidden&&o.t==='same'?' hiddenSame':'')+'"><div class="ln">'+(o.a==null?'':o.a)+'</div><div class="ln">'+(o.b==null?'':o.b)+'</div><div class="mark">'+mark+'</div><div class="text">'+esc(o.s)+'</div></div>';
+  });
+  $('adds').textContent=add;$('dels').textContent=del;$('same').textContent=same;$('diff').innerHTML=out;$('resultPanel').style.display='block';
+}
+$('export').onclick=function(){
+  var rows=lastOps.map(function(o){
+    var mark=o.t==='add'?'+':o.t==='del'?'−':' ';
+    return '<div class="line '+o.t+'"><div class="ln">'+(o.a==null?'':o.a)+'</div><div class="ln">'+(o.b==null?'':o.b)+'</div><div class="mark">'+mark+'</div><div class="text">'+esc(o.s)+'</div></div>';
+  }).join('');
+  var css='body{font-family:ui-monospace,Menlo,Consolas,monospace;margin:0;background:#f5f2ed;color:#222}.wrap{max-width:1100px;margin:auto;padding:24px}.diff{border:1px solid #ccc}.line{display:grid;grid-template-columns:55px 55px 28px 1fr;border-bottom:1px solid #eee;font-size:12px;line-height:1.5}.line>div{padding:5px 7px}.ln{text-align:right;color:#888;border-right:1px solid #eee}.mark{text-align:center;font-weight:bold}.text{white-space:pre-wrap;word-break:break-word}.add{background:#e8f5ea}.del{background:#fae9e7}.same{background:#fff}';
+  var doc='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Version Compare Report</title><style>'+css+'</style></head><body><div class="wrap"><h1>Version Compare Report</h1><p>A: '+esc($('nameA').textContent||'pasted text')+'<br>B: '+esc($('nameB').textContent||'pasted text')+'</p><div class="diff">'+rows+'</div></div></body></html>';
+  download(doc,'version_compare_report.html','text/html;charset=utf-8');
+};
+function download(text,name,type){var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+</script>
+</body>
+</html>
