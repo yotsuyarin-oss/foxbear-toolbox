@@ -1,216 +1,42 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="color-scheme" content="light" />
-  <meta name="theme-color" content="#f4efe7" />
-  <title>ChatGPT JSON 合并器</title>
-  <style>
-    :root{
-      --bg:#f5f1ea;--card:#fffdf9;--ink:#2f312f;--muted:#77766f;--line:#ded8cf;
-      --accent:#6d7f6d;--accent2:#546654;--soft:#eef2eb;--warn:#b26d3e;--danger:#9f514a;
-      --shadow:0 16px 46px rgba(62,55,45,.09);
-    }
-    *{box-sizing:border-box}
-    body{margin:0;background:linear-gradient(180deg,#f8f4ee 0%,var(--bg) 100%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC","Helvetica Neue",Arial,sans-serif;min-height:100vh}
-    .wrap{width:min(780px,calc(100% - 28px));margin:0 auto;padding:42px 0 56px}
-    header{margin-bottom:24px}
-    .eyebrow{font-size:13px;color:var(--accent2);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-    h1{font-size:clamp(30px,7vw,48px);line-height:1.06;margin:10px 0 12px;letter-spacing:-.03em}
-    .sub{font-size:16px;line-height:1.7;color:var(--muted);max-width:650px}
-    .privacy{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:8px 11px;border:1px solid #d8ded4;background:var(--soft);border-radius:999px;font-size:13px;color:#536154}
-    .card{background:rgba(255,253,249,.94);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px}
-    .drop{display:block;width:100%;border:2px dashed #b9b3aa;border-radius:18px;padding:30px 18px;text-align:center;background:#fbf8f3;transition:.18s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
-    .drop.drag,.drop:active{border-color:var(--accent);background:#f1f5ee;transform:translateY(-1px)}
-    .drop strong{display:block;font-size:18px;margin-bottom:7px}
-    .drop p{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.6}.pick-hint{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:9px 14px;border-radius:999px;background:var(--soft);color:var(--accent2);font-size:14px;font-weight:700;border:1px solid #d8ded4}
-    input[type=file]{display:none}
-    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-    button,.buttonlike{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px}
-    .primary{background:var(--accent);color:#fff}.primary:hover{background:var(--accent2)}
-    .secondary{background:#ece8e1;color:#4c4d49}.secondary:hover{background:#e2ddd5}
-    button:disabled{opacity:.42;cursor:not-allowed}
-    .meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:18px 2px 10px;color:var(--muted);font-size:13px}
-    .files{border-top:1px solid var(--line)}
-    .file{display:grid;grid-template-columns:1fr auto;gap:10px;padding:13px 2px;border-bottom:1px solid #ebe6df;align-items:center}
-    .file .name{font-size:14px;font-weight:650;word-break:break-all}.file .size{font-size:12px;color:var(--muted);white-space:nowrap}
-    .empty{padding:24px 2px;color:var(--muted);font-size:14px;text-align:center}
-    .status{margin-top:16px;padding:13px 14px;border-radius:13px;background:#f3f0ea;color:#5f605b;font-size:14px;line-height:1.55;display:none}
-    .status.show{display:block}.status.ok{background:#edf3ea;color:#4e684e}.status.err{background:#f8ecea;color:var(--danger)}
-    .progress{height:8px;background:#e9e5de;border-radius:999px;overflow:hidden;margin-top:10px;display:none}.progress.show{display:block}.bar{height:100%;width:0;background:var(--accent);transition:width .15s ease}
-    .download{margin-top:14px;display:none}.download.show{display:flex}
-    .note{margin-top:18px;padding:0 3px;color:var(--muted);font-size:13px;line-height:1.7}
-    .note b{color:var(--ink)}
-    footer{margin-top:22px;color:#8b8982;font-size:12px;line-height:1.6;text-align:center}
-    code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em}
-    @media (max-width:560px){.wrap{padding-top:28px}.card{padding:14px;border-radius:18px}.drop{padding:26px 14px}.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{width:100%}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tool Shelf｜工具总览</title>
+<style>
+:root{--bg:#f4efe8;--card:#fffdf9;--ink:#2e2c29;--muted:#756e66;--line:#ddd5cb;--accent:#667865;--soft:#eef2eb}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f8f4ee,#f2eee7);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;padding:28px 16px 48px}
+.wrap{max-width:980px;margin:auto}
+a{color:inherit}
+.top{margin-bottom:24px}.eyebrow{font-size:12px;letter-spacing:.13em;color:var(--accent);font-weight:800}.top h1{font-size:38px;margin:8px 0 10px;letter-spacing:-.03em}.sub{color:var(--muted);line-height:1.75;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{display:block;text-decoration:none;background:rgba(255,253,249,.96);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(54,46,38,.06);transition:.15s ease}
+.card:active{transform:scale(.99)}.tag{display:inline-block;background:var(--soft);border-radius:999px;padding:4px 8px;font-size:11px;color:#536154;margin-bottom:10px}.title{font-size:20px;font-weight:800;margin-bottom:7px}.desc{font-size:13px;line-height:1.7;color:var(--muted)}
+.footer{margin-top:18px;font-size:12px;color:var(--muted)}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.top h1{font-size:32px}}
+</style>
 </head>
 <body>
-  <main class="wrap">
-    <header>
-      <div class="eyebrow">Local-only utility</div>
-      <h1>ChatGPT JSON 合并器</h1>
-      <div class="sub">把官方导出里分成 <code>conversations-000.json</code>、<code>001</code>、<code>002</code>… 的文件重新合成一个 JSON。按文件名自动排序，原始聊天内容不上传。</div>
-      <div class="privacy">🔒 所有处理都在你的浏览器本地完成</div><div style="margin-top:10px"><a href="./toolbox/" style="color:var(--accent2);font-size:14px;font-weight:700;text-decoration:none">打开工具箱 →</a></div><div style="margin-top:10px"><a href="./diary/" style="color:var(--accent2);font-size:14px;font-weight:700;text-decoration:none">打开「狐熊日记」阅读器 →</a>　<a href="./coffee/" style="color:var(--accent2);font-size:14px;font-weight:700;text-decoration:none">打开 여우 Coffee Shelf →</a></div>
-    </header>
-
-    <section class="card">
-      <label class="drop" id="dropZone" for="fileInput">
-        <strong>选择多个 JSON 文件</strong>
-        <span class="pick-hint">点这里打开“文件”并选择</span>
-        <p>iPhone / iPad 可以一次多选；电脑也可以直接拖进这个框。</p>
-      </label>
-      <input id="fileInput" type="file" accept=".json,application/json,text/json" multiple />
-
-      <div class="actions">
-        <button class="secondary" id="clearBtn" type="button">清空</button>
-        <button class="primary" id="mergeBtn" type="button" disabled>合并并生成文件</button>
-      </div>
-
-      <div class="meta"><span id="countText">尚未选择文件</span><span id="totalText"></span></div>
-      <div class="files" id="fileList"><div class="empty">选择文件后会在这里显示并按编号排序。</div></div>
-
-      <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
-      <div class="status" id="status"></div>
-      <a id="downloadLink" class="buttonlike primary download" download="conversations_merged.json">下载 conversations_merged.json</a>
-
-      <div class="note">
-        <b>说明：</b>这个工具针对 ChatGPT 官方导出的“最外层是数组”的 conversations 分卷文件。它不会改写每条 conversation 的内容，只去掉每个分卷最外层的 <code>[ ]</code>，再按顺序重新包成一个完整数组。若某个文件结构不符合预期，会停止并告诉你是哪一个。
-      </div>
-    </section>
-    <footer>Made for moving day · no server upload, no account login required.</footer>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">LOCAL TOOLS & PERSONAL UTILITIES</div>
+    <h1>Tool Shelf</h1><div style="margin-top:5px;font-size:13px;color:var(--muted)">yotsuyarin-oss / chat-json-merger</div>
+    <div class="sub">这里放能长期重复使用的小工具。大多数都在浏览器本地处理文件，不上传私人内容。</div>
+  </header>
+  <main class="grid">
+    <a class="card" href="./json-merger/"><div class="tag">JSON</div><div class="title">ChatGPT JSON 合并器</div><div class="desc">最早的轻量分卷合并器。按文件名排序，把 conversations 分卷重新拼成一个数组。</div></a>
+    <a class="card" href="./archive-lab/"><div class="tag">ARCHIVE</div><div class="title">Chat Archive Lab</div><div class="desc">更完整的聊天档案实验室：合并、去重、mapping 合并、搜索与多种导出。</div></a>
+    <a class="card" href="./diary/"><div class="tag">READER</div><div class="title">狐熊日记</div><div class="desc">本地读取 ChatGPT 聊天 JSON 的阅读器。</div></a>
+    <a class="card" href="./book-binder/"><div class="tag">BOOK</div><div class="title">Book Binder</div><div class="desc">把 Markdown / TXT 分章整理、排序并装订成完整 Markdown 或单文件 HTML。</div></a>
+    <a class="card" href="./subtitle/"><div class="tag">SUBTITLE</div><div class="title">Subtitle Workbench</div><div class="desc">双轨字幕编辑与校对。支持单轨直接修改，也支持原字幕 + 翻译字幕对照。</div></a>
+    <a class="card" href="./subtitle/lite.html"><div class="tag">SUBTITLE · LITE</div><div class="title">Subtitle Workbench Lite</div><div class="desc">精简校对版：保留双轨、时间轴、搜索、对齐和导出，去掉复核状态与说明区。</div></a>
+    <a class="card" href="./version-compare/"><div class="tag">DIFF</div><div class="title">Version Compare</div><div class="desc">长设定、自定义指令、Prompt 与故事版本的逐行比较器。</div></a>
+    <a class="card" href="./coffee/"><div class="tag">COFFEE</div><div class="title">여우 Coffee Shelf</div><div class="desc">咖啡豆与冲煮记录的本地查看工具。</div></a>
+    <a class="card" href="./home-design/"><div class="tag">PROJECT</div><div class="title">两个人长期住的房子</div><div class="desc">住宅动线、收纳、咖啡区、工作区、清洁成本与看房决策底稿。</div></a>
   </main>
-
-<script>
-(() => {
-  const input = document.getElementById('fileInput');
-  const dropZone = document.getElementById('dropZone');
-  const list = document.getElementById('fileList');
-  const countText = document.getElementById('countText');
-  const totalText = document.getElementById('totalText');
-  const mergeBtn = document.getElementById('mergeBtn');
-  const clearBtn = document.getElementById('clearBtn');
-  const status = document.getElementById('status');
-  const progress = document.getElementById('progress');
-  const bar = document.getElementById('bar');
-  const downloadLink = document.getElementById('downloadLink');
-
-  let files = [];
-  let objectUrl = null;
-
-  const fmt = n => {
-    if (n < 1024) return n + ' B';
-    const units = ['KB','MB','GB'];
-    let i = -1, v = n;
-    do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
-    return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + ' ' + units[i];
-  };
-
-  const naturalSort = (a,b) => a.name.localeCompare(b.name, undefined, {numeric:true, sensitivity:'base'});
-
-  function setStatus(message, type='') {
-    status.textContent = message;
-    status.className = 'status show' + (type ? ' ' + type : '');
-  }
-
-  function resetResult() {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = null;
-    downloadLink.classList.remove('show');
-    downloadLink.removeAttribute('href');
-    progress.classList.remove('show');
-    bar.style.width = '0%';
-    status.className = 'status';
-    status.textContent = '';
-  }
-
-  function render() {
-    resetResult();
-    files.sort(naturalSort);
-    mergeBtn.disabled = files.length === 0;
-    if (!files.length) {
-      countText.textContent = '尚未选择文件';
-      totalText.textContent = '';
-      list.innerHTML = '<div class="empty">选择文件后会在这里显示并按编号排序。</div>';
-      return;
-    }
-    countText.textContent = `已选择 ${files.length} 个文件`;
-    totalText.textContent = `共 ${fmt(files.reduce((s,f)=>s+f.size,0))}`;
-    list.innerHTML = files.map(f => `<div class="file"><div class="name">${escapeHtml(f.name)}</div><div class="size">${fmt(f.size)}</div></div>`).join('');
-  }
-
-  function escapeHtml(s) {
-    return s.replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-  }
-
-  function takeFiles(fileList) {
-    const incoming = Array.from(fileList || []).filter(f => /\.json$/i.test(f.name));
-    const map = new Map(files.map(f => [f.name + '|' + f.size + '|' + f.lastModified, f]));
-    incoming.forEach(f => map.set(f.name + '|' + f.size + '|' + f.lastModified, f));
-    files = Array.from(map.values());
-    render();
-  }
-
-  input.addEventListener('change', () => takeFiles(input.files));
-  clearBtn.addEventListener('click', () => { files = []; input.value = ''; render(); });
-
-  ['dragenter','dragover'].forEach(ev => dropZone.addEventListener(ev, e => {e.preventDefault();dropZone.classList.add('drag');}));
-  ['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => {e.preventDefault();dropZone.classList.remove('drag');}));
-  dropZone.addEventListener('drop', e => takeFiles(e.dataTransfer.files));
-
-  mergeBtn.addEventListener('click', async () => {
-    if (!files.length) return;
-    resetResult();
-    mergeBtn.disabled = true;
-    clearBtn.disabled = true;
-    progress.classList.add('show');
-    setStatus('正在读取并合并，请不要关闭这个页面…');
-
-    try {
-      const parts = ['[\n'];
-      let added = 0;
-
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        let text = await f.text();
-        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-        const trimmed = text.trim();
-
-        if (!(trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-          throw new Error(`${f.name} 不是预期的顶层 JSON 数组（没有以 [ 开头并以 ] 结尾）。`);
-        }
-
-        const inner = trimmed.slice(1, -1).trim();
-        if (inner) {
-          if (added > 0) parts.push(',\n');
-          parts.push(inner);
-          added++;
-        }
-        text = null;
-        bar.style.width = Math.round(((i + 1) / files.length) * 100) + '%';
-        await new Promise(r => setTimeout(r, 0));
-      }
-
-      parts.push('\n]');
-      const blob = new Blob(parts, {type:'application/json;charset=utf-8'});
-      objectUrl = URL.createObjectURL(blob);
-      downloadLink.href = objectUrl;
-      downloadLink.classList.add('show');
-      setStatus(`完成：已合并 ${files.length} 个分卷，生成 ${fmt(blob.size)}。点击下面按钮保存。`, 'ok');
-    } catch (err) {
-      console.error(err);
-      setStatus('合并失败：' + (err && err.message ? err.message : String(err)), 'err');
-      bar.style.width = '0%';
-    } finally {
-      mergeBtn.disabled = files.length === 0;
-      clearBtn.disabled = false;
-    }
-  });
-
-  render();
-})();
-</script>
+  <div class="footer">No login required for the tools themselves · files stay local unless a page clearly says otherwise.</div>
+</div>
 </body>
 </html>
