@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book Binder｜章节装订器</title>
+<style>
+:root{--bg:#f3efe8;--paper:#fffdf9;--ink:#272522;--muted:#746e66;--line:#dbd3c9;--soft:#f5f0e8}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f1ece4,#f9f7f3);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;padding:max(18px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom))}
+.wrap{max-width:980px;margin:auto}.panel{background:rgba(255,253,249,.96);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(55,45,35,.07)}
+h1{font-size:30px;margin:4px 0 8px}h2{font-size:20px;margin:0 0 12px}.sub,.note{color:var(--muted);line-height:1.7}.note{font-size:12px}
+.drop{display:block;border:1.5px dashed #bcb3a8;background:var(--soft);border-radius:18px;padding:25px;text-align:center;cursor:pointer}.drop.drag{background:#ece4d9}
+input[type=file]{display:none}input[type=text]{width:100%;border:1px solid #d6cec4;border-radius:12px;padding:11px 12px;background:#fff;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{border:1px solid #d3cbc0;background:#fffaf2;border-radius:12px;padding:10px 12px;font-weight:700;color:var(--ink);cursor:pointer}button.primary{background:#2f2d29;color:#fff;border-color:#2f2d29}button:disabled{opacity:.45}
+.list{margin-top:12px}.chapter{border-top:1px solid #eee7de;padding:11px 0;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.chapter:first-child{border-top:0}.fname{font-size:12px;color:var(--muted)}.ctitle{font-weight:750}.actions{display:flex;gap:6px}.actions button{padding:7px 9px}
+.preview{max-height:580px;overflow:auto;background:#faf7f2;border:1px solid #e3dcd3;border-radius:16px;padding:18px}.preview p{line-height:1.85}.preview pre{white-space:pre-wrap;background:#eee8df;padding:12px;border-radius:12px}.toc a{display:block;color:#413d37;text-decoration:none;padding:5px 0}
+.badge{display:inline-block;background:#ece5dc;border-radius:999px;padding:4px 8px;font-size:11px;color:#625b53;margin-right:5px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}.chapter{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="panel">
+  <span class="badge">OFFLINE</span><span class="badge">MD / TXT</span>
+  <h1>Book Binder</h1>
+  <p class="sub">把分章 Markdown / TXT 装订成一本。自动按文件名排序，也可以手动调整；最后导出合并 Markdown 或独立 HTML 阅读版。</p>
+  <label id="drop" class="drop">
+    <input id="files" type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" multiple>
+    <b>把章节拖进来</b><br><span class="note">例如 01.md、02.md、11-14.txt。所有处理都在浏览器本地。</span>
+  </label>
+</div>
+<div id="workspace" style="display:none">
+  <div class="panel">
+    <div class="cols">
+      <label>书名<input id="bookTitle" type="text" placeholder="例如：汴京熊狐记"></label>
+      <label>副标题<input id="subtitle" type="text" placeholder="可留空"></label>
+    </div>
+    <div id="list" class="list"></div>
+    <div class="row">
+      <button id="sortBtn">按文件名重新排序</button>
+      <button id="previewBtn" class="primary">生成预览</button>
+      <button id="clearBtn">清空</button>
+    </div>
+  </div>
+  <div id="previewPanel" class="panel" style="display:none">
+    <h2>预览</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="downloadMd" class="primary">下载合并 Markdown</button>
+      <button id="downloadHtml">下载独立 HTML</button>
+    </div>
+    <div id="preview" class="preview"></div>
+  </div>
+</div>
+</div>
+<script>
+'use strict';
+var chapters=[];
+function $(id){return document.getElementById(id)}
+var drop=$('drop'), input=$('files');
+drop.addEventListener('dragover',function(e){e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',function(){drop.classList.remove('drag')});
+drop.addEventListener('drop',function(e){e.preventDefault();drop.classList.remove('drag');loadFiles(Array.from(e.dataTransfer.files||[]))});
+input.addEventListener('change',function(){loadFiles(Array.from(input.files||[]))});
+async function loadFiles(files){
+  var accepted=files.filter(function(f){return /\.(md|markdown|txt)$/i.test(f.name)});
+  var loaded=[];
+  for(var i=0;i<accepted.length;i++){
+    var f=accepted[i], text=await f.text();
+    loaded.push({name:f.name,text:text,title:extractTitle(text,f.name)});
+  }
+  chapters=chapters.concat(loaded); sortNatural(); renderList();
+  $('workspace').style.display=chapters.length?'block':'none'; $('previewPanel').style.display='none';
+}
+function extractTitle(text,name){
+  var m=text.match(/^\s*#{1,3}\s+(.+)$/m);
+  if(m)return m[1].trim().replace(/[#*_]+$/,'').trim();
+  return name.replace(/\.(md|markdown|txt)$/i,'').replace(/^\d+[\s_.-]*/,'').replace(/_/g,' ');
+}
+function sortNatural(){chapters.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})})}
+function renderList(){
+  var out='';
+  chapters.forEach(function(c,i){
+    out+='<div class="chapter"><div><div class="ctitle">'+esc(c.title)+'</div><div class="fname">'+esc(c.name)+' · '+c.text.length.toLocaleString()+' chars</div></div><div class="actions">';
+    out+='<button onclick="moveChapter('+i+',-1)" '+(i===0?'disabled':'')+'>↑</button>';
+    out+='<button onclick="moveChapter('+i+',1)" '+(i===chapters.length-1?'disabled':'')+'>↓</button>';
+    out+='<button onclick="removeChapter('+i+')">删除</button></div></div>';
+  });
+  $('list').innerHTML=out;
+}
+window.moveChapter=function(i,d){var j=i+d;if(j<0||j>=chapters.length)return;var t=chapters[i];chapters[i]=chapters[j];chapters[j]=t;renderList();$('previewPanel').style.display='none'};
+window.removeChapter=function(i){chapters.splice(i,1);renderList();$('workspace').style.display=chapters.length?'block':'none';$('previewPanel').style.display='none'};
+$('sortBtn').onclick=function(){sortNatural();renderList();$('previewPanel').style.display='none'};
+$('clearBtn').onclick=function(){chapters=[];input.value='';$('workspace').style.display='none';$('previewPanel').style.display='none'};
+$('previewBtn').onclick=function(){if(!chapters.length)return;renderPreview();$('previewPanel').style.display='block';$('previewPanel').scrollIntoView({behavior:'smooth'})};
+function bookName(){return $('bookTitle').value.trim()||'未命名作品'}
+function subtitle(){return $('subtitle').value.trim()}
+function combinedMarkdown(){
+  var out='# '+bookName()+'\n\n';
+  if(subtitle())out+='*'+subtitle()+'*\n\n';
+  out+='## 目录\n\n';
+  chapters.forEach(function(c,i){out+=(i+1)+'. '+c.title+'\n'});
+  out+='\n---\n\n';
+  chapters.forEach(function(c,i){
+    out+='<!-- SOURCE: '+c.name+' -->\n\n'+c.text.trim()+'\n\n';
+    if(i<chapters.length-1)out+='---\n\n';
+  });
+  return out;
+}
+function renderPreview(){
+  var html='<h1>'+esc(bookName())+'</h1>';
+  if(subtitle())html+='<p><em>'+esc(subtitle())+'</em></p>';
+  html+='<h2>目录</h2><div class="toc">';
+  chapters.forEach(function(c,i){html+='<a href="#c'+i+'">'+(i+1)+'. '+esc(c.title)+'</a>'});
+  html+='</div><hr>';
+  chapters.forEach(function(c,i){html+='<section id="c'+i+'">'+simpleMarkdown(c.text)+'</section>';if(i<chapters.length-1)html+='<hr>'});
+  $('preview').innerHTML=html;
+}
+function simpleMarkdown(md){
+  var lines=md.replace(/\r\n/g,'\n').split('\n'),out='',inCode=false,buf=[];
+  function flush(){if(buf.length){out+='<p>'+inline(buf.join('\n'))+'</p>';buf=[]}}
+  lines.forEach(function(line){
+    if(/^\s*\x60\x60\x60/.test(line)){flush();if(!inCode){inCode=true;out+='<pre><code>'}else{inCode=false;out+='</code></pre>'}return}
+    if(inCode){out+=esc(line)+'\n';return}
+    var m=line.match(/^(#{1,4})\s+(.+)$/);
+    if(m){flush();var lv=m[1].length;out+='<h'+lv+'>'+inline(m[2])+'</h'+lv+'>';return}
+    if(/^\s*---+\s*$/.test(line)){flush();out+='<hr>';return}
+    if(/^\s*>\s?/.test(line)){flush();out+='<blockquote>'+inline(line.replace(/^\s*>\s?/,''))+'</blockquote>';return}
+    if(!line.trim()){flush();return}
+    buf.push(line);
+  });
+  flush();return out;
+}
+function inline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>')}
+$('downloadMd').onclick=function(){download(combinedMarkdown(),safeFile(bookName())+'.md','text/markdown;charset=utf-8')};
+$('downloadHtml').onclick=function(){
+  var title=bookName(),body='<article><h1>'+esc(title)+'</h1>';
+  if(subtitle())body+='<p class="subtitle">'+esc(subtitle())+'</p>';
+  body+='<nav><h2>目录</h2>';
+  chapters.forEach(function(c,i){body+='<a href="#chapter-'+(i+1)+'">'+(i+1)+'. '+esc(c.title)+'</a>'});
+  body+='</nav>';
+  chapters.forEach(function(c,i){body+='<section id="chapter-'+(i+1)+'">'+simpleMarkdown(c.text)+'</section>'});
+  body+='</article>';
+  var css='body{margin:0;background:#f6f1e9;color:#292621;font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif}article{max-width:760px;margin:auto;background:#fffdf9;min-height:100vh;padding:8vw 7vw}h1{font-size:2.2em}h2{margin-top:2em}p{line-height:1.95}nav{border-top:1px solid #ddd;border-bottom:1px solid #ddd;padding:1em 0 1.3em;margin:2em 0}nav a{display:block;color:#3d3933;text-decoration:none;padding:.28em 0}section{margin-top:4em}section+section{border-top:1px solid #ddd;padding-top:3em}blockquote{border-left:3px solid #c9bca9;margin-left:0;padding-left:1em;color:#625b52}pre{white-space:pre-wrap;overflow:auto;background:#f2ece4;padding:1em;border-radius:10px;line-height:1.65}.subtitle{color:#777}@media(max-width:600px){article{padding:28px 20px}}';
+  var doc='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
+  download(doc,safeFile(title)+'.html','text/html;charset=utf-8');
+};
+function download(text,name,type){var a=document.createElement('a');var u=URL.createObjectURL(new Blob([text],{type:type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function safeFile(s){return s.replace(/[\\/:*?"<>|]/g,'_').trim()||'book'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+</script>
+</body>
+</html>
