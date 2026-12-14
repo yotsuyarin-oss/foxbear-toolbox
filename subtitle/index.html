@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Subtitle Workbench v2｜字幕校对工作台</title>
+<style>
+:root{
+  --bg:#f2efe9;--panel:#fffdfa;--ink:#272522;--muted:#746e66;--line:#ddd5cb;
+  --soft:#f6f1ea;--a:#eef4f8;--b:#f7f1e8;--warn:#fff1d9;--ok:#e9f3ea;--danger:#f8e8e6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:linear-gradient(180deg,#f1ece5,#faf8f4);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC",sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 12px max(26px,env(safe-area-inset-bottom));
+}
+.wrap{max-width:1380px;margin:auto}
+.panel{
+  background:rgba(255,253,250,.97);border:1px solid var(--line);border-radius:20px;padding:16px;
+  margin-bottom:12px;box-shadow:0 8px 28px rgba(52,43,35,.06)
+}
+h1{font-size:29px;margin:3px 0 7px;letter-spacing:-.02em}
+h2{font-size:19px;margin:0 0 10px}
+.sub,.note{color:var(--muted);line-height:1.65}.note{font-size:12px}
+.badge{display:inline-block;background:#ece5dc;padding:4px 8px;border-radius:999px;font-size:11px;color:#625b54;margin-right:5px}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+button,.fileBtn{
+  border:1px solid #d4ccc2;background:#fffaf3;border-radius:11px;padding:9px 11px;font-weight:700;
+  color:var(--ink);cursor:pointer;font-size:13px;display:inline-block
+}
+button.primary{background:#2e2c29;color:#fff;border-color:#2e2c29}
+button:disabled{opacity:.42;cursor:not-allowed}
+input[type=file]{display:none}
+input[type=text],select,textarea{
+  border:1px solid #d7cfc5;border-radius:10px;background:#fff;color:var(--ink);font:inherit
+}
+input[type=text],select{padding:9px 10px}
+.topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.trackCard{border:1px solid var(--line);border-radius:16px;padding:13px;background:var(--soft)}
+.trackCard.a{background:var(--a)}.trackCard.b{background:var(--b)}
+.trackName{font-weight:800;margin-bottom:3px}.trackMeta{font-size:12px;color:var(--muted);min-height:18px}
+.controls{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:7px;margin-top:10px}
+.stats{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.stat{background:var(--soft);border-radius:999px;padding:6px 10px;font-size:12px}
+.editorHead,.cueRow{
+  display:grid;grid-template-columns:60px minmax(0,1fr) minmax(0,1fr) 135px;gap:9px;align-items:start
+}
+.editorHead{padding:8px 0;font-size:12px;font-weight:800;color:var(--muted);position:sticky;top:0;background:var(--panel);z-index:3;border-bottom:1px solid var(--line)}
+.cues{max-height:68vh;overflow:auto}
+.cueRow{padding:11px 0;border-bottom:1px solid #eee7df}
+.cueRow.mismatch{background:linear-gradient(90deg,transparent,var(--warn),transparent)}
+.cueRow.review{box-shadow:inset 3px 0 0 #d49b45}
+.idx{font-size:12px;color:var(--muted);padding-top:4px}
+.cell{min-width:0}
+.trackLabel{display:none;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+.timeInput{width:100%;font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px;border-radius:8px;border:1px solid #d9d2c8}
+.textarea{width:100%;min-height:80px;padding:9px;resize:vertical;line-height:1.55;font-size:14px}
+.side select{width:100%;margin-bottom:6px}.side textarea{width:100%;min-height:54px;padding:7px;font-size:12px;resize:vertical}
+.missing{
+  min-height:123px;border:1px dashed #cfc6ba;border-radius:10px;color:#91897f;
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:12px;background:rgba(255,255,255,.45)
+}
+.summaryBox{display:none;padding:10px 12px;border-radius:12px;background:var(--soft);margin-top:10px;font-size:13px;line-height:1.65}
+details{border-top:1px solid #eee7df;margin-top:12px;padding-top:10px}
+summary{cursor:pointer;font-weight:750}
+.helpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+kbd{background:#ece6de;border:1px solid #d7cfc5;border-bottom-width:2px;border-radius:5px;padding:1px 5px;font-size:11px}
+@media(max-width:900px){
+  .topgrid,.helpgrid{grid-template-columns:1fr}
+  .controls{grid-template-columns:1fr 1fr}
+  .editorHead{display:none}
+  .cueRow{grid-template-columns:44px 1fr}
+  .cueRow .cell,.cueRow .side{grid-column:2}
+  .trackLabel{display:block}
+  .cues{max-height:none}
+}
+@media(max-width:520px){.controls{grid-template-columns:1fr}.times{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="panel">
+  <span class="badge">OFFLINE</span>
+  <span class="badge">SRT</span>
+  <span class="badge">DIRECT EDIT</span>
+  <h1>Subtitle Workbench v2</h1>
+  <p class="sub">
+    这次把它当真正的字幕校对器：只打开一份中文字幕，可以直接逐条修改再导出；
+    再打开一份英文/韩文原字幕，就会变成双轨对照。两边都能编辑。
+  </p>
+
+  <div class="topgrid">
+    <div class="trackCard a">
+      <div class="trackName">Track A｜主字幕</div>
+      <div id="metaA" class="trackMeta">尚未导入</div>
+      <div class="row" style="margin-top:9px">
+        <label class="fileBtn">打开 SRT<input id="fileA" type="file" accept=".srt,text/plain"></label>
+        <button id="openHandleA" style="display:none">打开并允许回写</button>
+        <button id="clearA" disabled>清空 A</button>
+      </div>
+    </div>
+    <div class="trackCard b">
+      <div class="trackName">Track B｜参考/第二字幕</div>
+      <div id="metaB" class="trackMeta">可选。比如原始英文字幕。</div>
+      <div class="row" style="margin-top:9px">
+        <label class="fileBtn">打开 SRT<input id="fileB" type="file" accept=".srt,text/plain"></label>
+        <button id="openHandleB" style="display:none">打开并允许回写</button>
+        <button id="clearB" disabled>清空 B</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="workControls" style="display:none">
+    <div class="controls">
+      <input id="search" type="text" placeholder="搜索 A / B / 备注">
+      <select id="alignMode">
+        <option value="auto">自动对齐</option>
+        <option value="index">按序号对齐</option>
+        <option value="time">按时间轴对齐</option>
+      </select>
+      <select id="filter">
+        <option value="">显示全部</option>
+        <option value="review">只看需复核</option>
+        <option value="mismatch">只看时间不一致</option>
+        <option value="edited">只看已修改</option>
+      </select>
+      <button id="realign">重新对齐</button>
+    </div>
+
+    <div class="row">
+      <button id="swap">交换 A / B</button>
+      <button id="exportA" class="primary">导出 A</button>
+      <button id="exportB">导出 B</button>
+      <button id="saveBackA" style="display:none">覆盖保存 A</button>
+      <button id="saveBackB" style="display:none">覆盖保存 B</button>
+      <button id="exportBi">导出双语 SRT</button>
+      <button id="exportProject">导出工作台项目</button>
+      <label class="fileBtn">恢复项目<input id="projectFile" type="file" accept=".json,application/json"></label>
+    </div>
+
+    <div class="stats">
+      <span class="stat">A <b id="countA">0</b> 条</span>
+      <span class="stat">B <b id="countB">0</b> 条</span>
+      <span class="stat">对照行 <b id="rowCount">0</b></span>
+      <span class="stat">时间不一致 <b id="mismatchCount">0</b></span>
+      <span class="stat">已修改 <b id="editedCount">0</b></span>
+      <span class="stat">需复核 <b id="reviewCount">0</b></span>
+    </div>
+    <div id="alignSummary" class="summaryBox"></div>
+  </div>
+</div>
+
+<div id="editorPanel" class="panel" style="display:none">
+  <div class="editorHead">
+    <div>#</div>
+    <div>Track A</div>
+    <div>Track B</div>
+    <div>状态 / 备注</div>
+  </div>
+  <div id="cues" class="cues"></div>
+</div>
+
+<div class="panel">
+  <details>
+    <summary>这个版本怎么用</summary>
+    <div class="helpgrid">
+      <div>
+        <p><b>只校对中文字幕：</b></p>
+        <p class="note">把成品中文 SRT 导入 Track A。每条字幕正文和起止时间都可以直接改。改完点“导出 A”。</p>
+        <p class="note">如果是桌面 Chrome/Edge 且页面支持 File System Access，可以用“打开并允许回写”，之后就会出现“覆盖保存 A”。普通“打开 SRT”出于浏览器安全机制不能直接覆盖你硬盘上的原文件。</p>
+      </div>
+      <div>
+        <p><b>中英/韩中对照：</b></p>
+        <p class="note">A 放你要修改的字幕，B 放参考原字幕。条数一样时可按序号；条数不同则用时间轴匹配。两个轨道都可以修改并分别导出。</p>
+        <p class="note">“双语 SRT”使用 A 的时间轴，正文顺序为 A 后 B；如果某行 A 缺失，则使用 B 的时间轴。</p>
+      </div>
+    </div>
+  </details>
+</div>
+
+</div>
+
+<script>
+'use strict';
+
+var state={
+  A:{name:'',cues:[],handle:null},
+  B:{name:'',cues:[],handle:null},
+  rows:[],
+  notes:{},
+  reviews:{}
+};
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function clone(v){return JSON.parse(JSON.stringify(v))}
+function baseName(name){return (name||'subtitles').replace(/\.[^.]+$/,'')}
+function cueKey(row){return 'a'+(row.ai==null?'x':row.ai)+'_b'+(row.bi==null?'x':row.bi)}
+
+$('fileA').addEventListener('change',function(){if(this.files[0])loadRegular('A',this.files[0])});
+$('fileB').addEventListener('change',function(){if(this.files[0])loadRegular('B',this.files[0])});
+
+async function loadRegular(track,file){
+  var text=await file.text();
+  setTrack(track,file.name,parseSrt(text),null);
+}
+function setTrack(track,name,cues,handle){
+  state[track]={name:name||track+'.srt',cues:cues,handle:handle||null};
+  state[track].cues.forEach(function(c,i){
+    c.uid=c.uid||track+'-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7);
+    c.originalText=c.originalText==null?c.text:c.originalText;
+    c.originalStart=c.originalStart||c.start;
+    c.originalEnd=c.originalEnd||c.end;
+  });
+  alignAndRender();
+}
+
+function parseSrt(text){
+  text=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n').trim();
+  if(!text)return [];
+  var blocks=text.split(/\n{2,}/),out=[];
+  blocks.forEach(function(block){
+    var lines=block.split('\n'),i=0;
+    if(/^\d+$/.test((lines[0]||'').trim()))i=1;
+    var timeLine=lines[i]||'';
+    var m=timeLine.match(/(\d{1,2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{3})(.*)$/);
+    if(!m)return;
+    var textBody=lines.slice(i+1).join('\n');
+    out.push({
+      start:normalizeTime(m[1]),
+      end:normalizeTime(m[2]),
+      settings:(m[3]||'').trim(),
+      text:textBody
+    });
+  });
+  return out;
+}
+function normalizeTime(t){
+  var p=t.replace('.',',').split(':');
+  while(p.length<3)p.unshift('00');
+  return p.map(function(x,i){
+    if(i<2)return String(parseInt(x,10)||0).padStart(2,'0');
+    var z=x.split(',');
+    return String(parseInt(z[0],10)||0).padStart(2,'0')+','+String(parseInt(z[1],10)||0).padStart(3,'0');
+  }).join(':');
+}
+function timeMs(t){
+  var m=String(t).match(/(\d+):(\d{2}):(\d{2})[,.](\d{3})/);
+  if(!m)return NaN;
+  return (((+m[1]*60)+(+m[2]))*60+(+m[3]))*1000+(+m[4]);
+}
+function validTime(t){return Number.isFinite(timeMs(t))}
+
+function autoMode(){
+  if(!state.A.cues.length||!state.B.cues.length)return 'index';
+  if(state.A.cues.length===state.B.cues.length)return 'index';
+  return 'time';
+}
+function alignAndRender(){
+  var requested=$('alignMode').value;
+  var mode=requested==='auto'?autoMode():requested;
+  state.rows=buildRows(mode);
+  renderAll(mode);
+}
+function buildRows(mode){
+  var A=state.A.cues,B=state.B.cues;
+  if(!A.length)return B.map(function(_,bi){return {ai:null,bi:bi}});
+  if(!B.length)return A.map(function(_,ai){return {ai:ai,bi:null}});
+  if(mode==='index'){
+    var n=Math.max(A.length,B.length),rows=[];
+    for(var i=0;i<n;i++)rows.push({ai:i<A.length?i:null,bi:i<B.length?i:null});
+    return rows;
+  }
+  return alignByTime(A,B);
+}
+function alignByTime(A,B){
+  var rows=[],usedB=new Set(),lastB=0;
+  for(var ai=0;ai<A.length;ai++){
+    var a=A[ai],as=timeMs(a.start),ae=timeMs(a.end),best=-1,bestScore=Infinity;
+    var from=Math.max(0,lastB-3),to=Math.min(B.length,lastB+8);
+    for(var bi=from;bi<to;bi++){
+      if(usedB.has(bi))continue;
+      var b=B[bi],bs=timeMs(b.start),be=timeMs(b.end);
+      if(!Number.isFinite(as)||!Number.isFinite(bs))continue;
+      var overlap=Math.min(ae,be)-Math.max(as,bs);
+      var startDiff=Math.abs(as-bs);
+      var score=startDiff-(overlap>0?Math.min(overlap,2000):0);
+      if((overlap>0||startDiff<=1800)&&score<bestScore){best=bi;bestScore=score}
+    }
+    if(best>=0){
+      usedB.add(best);lastB=best+1;rows.push({ai:ai,bi:best});
+    }else rows.push({ai:ai,bi:null});
+  }
+  for(var j=0;j<B.length;j++){
+    if(!usedB.has(j)){
+      var insertAt=rows.length,bs=timeMs(B[j].start);
+      for(var r=0;r<rows.length;r++){
+        var ref=rows[r].ai!=null?timeMs(A[rows[r].ai].start):Infinity;
+        if(bs<ref){insertAt=r;break}
+      }
+      rows.splice(insertAt,0,{ai:null,bi:j});
+    }
+  }
+  return rows;
+}
+
+function renderAll(mode){
+  $('workControls').style.display=(state.A.cues.length||state.B.cues.length)?'block':'none';
+  $('editorPanel').style.display=(state.A.cues.length||state.B.cues.length)?'block':'none';
+  $('clearA').disabled=!state.A.cues.length;$('clearB').disabled=!state.B.cues.length;
+  $('exportA').disabled=!state.A.cues.length;$('exportB').disabled=!state.B.cues.length;
+  $('exportBi').disabled=!(state.A.cues.length&&state.B.cues.length);
+  $('metaA').textContent=state.A.cues.length?(state.A.name+' · '+state.A.cues.length+' 条'):'尚未导入';
+  $('metaB').textContent=state.B.cues.length?(state.B.name+' · '+state.B.cues.length+' 条'):'可选。比如原始英文字幕。';
+
+  $('saveBackA').style.display=state.A.handle?'inline-block':'none';
+  $('saveBackB').style.display=state.B.handle?'inline-block':'none';
+
+  $('countA').textContent=state.A.cues.length;
+  $('countB').textContent=state.B.cues.length;
+  $('rowCount').textContent=state.rows.length;
+
+  var mismatches=0,edited=0,reviews=0;
+  state.rows.forEach(function(row){
+    if(isMismatch(row))mismatches++;
+    if(rowEdited(row))edited++;
+    if(state.reviews[cueKey(row)])reviews++;
+  });
+  $('mismatchCount').textContent=mismatches;
+  $('editedCount').textContent=edited;
+  $('reviewCount').textContent=reviews;
+
+  var summary='当前使用：<b>'+(mode==='index'?'按序号':'按时间轴')+'</b> 对齐。';
+  if(state.A.cues.length&&state.B.cues.length){
+    summary+=' A '+state.A.cues.length+' 条，B '+state.B.cues.length+' 条。';
+    if(mode==='index'&&state.A.cues.length!==state.B.cues.length)summary+=' <b>条数不同，建议尝试按时间轴对齐。</b>';
+  }else{
+    summary+=' 当前是单轨编辑模式。';
+  }
+  $('alignSummary').innerHTML=summary;$('alignSummary').style.display='block';
+  renderRows();
+}
+
+function rowEdited(row){
+  var vals=[];
+  if(row.ai!=null)vals.push(state.A.cues[row.ai]);
+  if(row.bi!=null)vals.push(state.B.cues[row.bi]);
+  return vals.some(function(c){return c.text!==c.originalText||c.start!==c.originalStart||c.end!==c.originalEnd});
+}
+function isMismatch(row){
+  if(row.ai==null||row.bi==null)return true;
+  var a=state.A.cues[row.ai],b=state.B.cues[row.bi];
+  var ds=Math.abs(timeMs(a.start)-timeMs(b.start)),de=Math.abs(timeMs(a.end)-timeMs(b.end));
+  return !Number.isFinite(ds)||!Number.isFinite(de)||ds>350||de>350;
+}
+
+function renderRows(){
+  var q=$('search').value.trim().toLowerCase(),filter=$('filter').value,out='';
+  state.rows.forEach(function(row,ri){
+    var a=row.ai!=null?state.A.cues[row.ai]:null,b=row.bi!=null?state.B.cues[row.bi]:null,key=cueKey(row);
+    var note=state.notes[key]||'',review=!!state.reviews[key],mismatch=isMismatch(row),edited=rowEdited(row);
+    var hay=((a?a.text:'')+'\n'+(b?b.text:'')+'\n'+note).toLowerCase();
+    if(q&&hay.indexOf(q)<0)return;
+    if(filter==='review'&&!review)return;
+    if(filter==='mismatch'&&!mismatch)return;
+    if(filter==='edited'&&!edited)return;
+
+    out+='<div class="cueRow '+(mismatch?'mismatch ':'')+(review?'review':'')+'">';
+    out+='<div class="idx">#'+(ri+1)+(edited?'<br><span title="已修改">✎</span>':'')+'</div>';
+    out+=trackCell('A',row.ai,a);
+    out+=trackCell('B',row.bi,b);
+    out+='<div class="side">';
+    out+='<select data-review="'+esc(key)+'"><option value="ok" '+(!review?'selected':'')+'>正常</option><option value="review" '+(review?'selected':'')+'>需复核</option></select>';
+    out+='<textarea data-note="'+esc(key)+'" placeholder="语气 / 人名 / 错听 / 对齐说明">'+esc(note)+'</textarea>';
+    out+='</div></div>';
+  });
+  $('cues').innerHTML=out||'<p class="note">没有符合当前筛选条件的字幕。</p>';
+  bindEditors();
+}
+function trackCell(track,index,cue){
+  if(!cue){
+    return '<div class="cell"><div class="trackLabel">Track '+track+'</div><div class="missing">这一行没有匹配的 Track '+track+' 字幕</div></div>';
+  }
+  return '<div class="cell"><div class="trackLabel">Track '+track+'</div>'+
+    '<div class="times">'+
+    '<input class="timeInput" data-track="'+track+'" data-index="'+index+'" data-field="start" value="'+esc(cue.start)+'" aria-label="'+track+' start">'+
+    '<input class="timeInput" data-track="'+track+'" data-index="'+index+'" data-field="end" value="'+esc(cue.end)+'" aria-label="'+track+' end">'+
+    '</div>'+
+    '<textarea class="textarea" data-track="'+track+'" data-index="'+index+'" data-field="text">'+esc(cue.text)+'</textarea></div>';
+}
+function bindEditors(){
+  document.querySelectorAll('[data-track][data-index][data-field]').forEach(function(el){
+    el.addEventListener('input',function(){
+      var t=el.dataset.track,i=+el.dataset.index,f=el.dataset.field;
+      state[t].cues[i][f]=el.value;
+      if(f==='start'||f==='end')el.style.borderColor=validTime(el.value)?'#d7cfc5':'#c75b52';
+      refreshStatsOnly();
+    });
+  });
+  document.querySelectorAll('[data-review]').forEach(function(el){
+    el.addEventListener('change',function(){
+      state.reviews[el.dataset.review]=el.value==='review';
+      renderRows();refreshStatsOnly();
+    });
+  });
+  document.querySelectorAll('[data-note]').forEach(function(el){
+    el.addEventListener('input',function(){state.notes[el.dataset.note]=el.value});
+  });
+}
+function refreshStatsOnly(){
+  var mismatches=0,edited=0,reviews=0;
+  state.rows.forEach(function(row){if(isMismatch(row))mismatches++;if(rowEdited(row))edited++;if(state.reviews[cueKey(row)])reviews++});
+  $('mismatchCount').textContent=mismatches;$('editedCount').textContent=edited;$('reviewCount').textContent=reviews;
+}
+
+$('search').addEventListener('input',renderRows);
+$('filter').addEventListener('change',renderRows);
+$('realign').addEventListener('click',alignAndRender);
+$('alignMode').addEventListener('change',alignAndRender);
+
+$('clearA').onclick=function(){state.A={name:'',cues:[],handle:null};alignAndRender()};
+$('clearB').onclick=function(){state.B={name:'',cues:[],handle:null};alignAndRender()};
+$('swap').onclick=function(){
+  var t=state.A;state.A=state.B;state.B=t;
+  state.rows=[];state.notes={};state.reviews={};alignAndRender();
+};
+
+function makeSrt(track){
+  var cues=state[track].cues;
+  return cues.map(function(c,i){
+    return (i+1)+'\r\n'+normalizeTime(c.start)+' --> '+normalizeTime(c.end)+(c.settings?' '+c.settings:'')+'\r\n'+c.text.trimEnd();
+  }).join('\r\n\r\n')+'\r\n';
+}
+function makeBilingual(){
+  var lines=[],n=1;
+  state.rows.forEach(function(row){
+    var a=row.ai!=null?state.A.cues[row.ai]:null,b=row.bi!=null?state.B.cues[row.bi]:null;
+    if(!a&&!b)return;
+    var base=a||b,body=[];
+    if(a&&a.text.trim())body.push(a.text.trimEnd());
+    if(b&&b.text.trim())body.push(b.text.trimEnd());
+    lines.push(n+++'\r\n'+normalizeTime(base.start)+' --> '+normalizeTime(base.end)+(base.settings?' '+base.settings:'')+'\r\n'+body.join('\r\n'));
+  });
+  return lines.join('\r\n\r\n')+'\r\n';
+}
+function downloadText(text,name){
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'}));
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+}
+$('exportA').onclick=function(){if(state.A.cues.length)downloadText(makeSrt('A'),baseName(state.A.name)+'_edited.srt')};
+$('exportB').onclick=function(){if(state.B.cues.length)downloadText(makeSrt('B'),baseName(state.B.name)+'_edited.srt')};
+$('exportBi').onclick=function(){if(state.A.cues.length&&state.B.cues.length)downloadText(makeBilingual(),baseName(state.A.name)+'_bilingual.srt')};
+
+$('exportProject').onclick=function(){
+  var project={
+    version:2,exportedAt:new Date().toISOString(),
+    A:{name:state.A.name,cues:state.A.cues},
+    B:{name:state.B.name,cues:state.B.cues},
+    notes:state.notes,reviews:state.reviews,
+    alignMode:$('alignMode').value
+  };
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json;charset=utf-8'}));
+  a.href=u;a.download='subtitle_workbench_project.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+};
+$('projectFile').addEventListener('change',async function(){
+  var f=this.files[0];if(!f)return;
+  try{
+    var p=JSON.parse(await f.text());
+    if(!p.A||!Array.isArray(p.A.cues))throw new Error('不是 Subtitle Workbench v2 项目');
+    state.A={name:p.A.name||'Track_A.srt',cues:p.A.cues,handle:null};
+    state.B={name:(p.B&&p.B.name)||'',cues:(p.B&&Array.isArray(p.B.cues)?p.B.cues:[]),handle:null};
+    state.notes=p.notes||{};state.reviews=p.reviews||{};
+    if(p.alignMode)$('alignMode').value=p.alignMode;
+    alignAndRender();
+  }catch(e){alert('项目读取失败：'+e.message)}
+});
+
+var fsSupported=typeof window.showOpenFilePicker==='function';
+if(fsSupported){
+  $('openHandleA').style.display='inline-block';$('openHandleB').style.display='inline-block';
+}
+$('openHandleA').onclick=function(){openWithHandle('A')};
+$('openHandleB').onclick=function(){openWithHandle('B')};
+async function openWithHandle(track){
+  try{
+    var handles=await window.showOpenFilePicker({
+      multiple:false,
+      types:[{description:'SRT subtitle',accept:{'text/plain':['.srt']}}]
+    });
+    var handle=handles[0],file=await handle.getFile(),text=await file.text();
+    setTrack(track,file.name,parseSrt(text),handle);
+  }catch(e){
+    if(e&&e.name!=='AbortError')alert('无法以可回写方式打开：'+e.message);
+  }
+}
+$('saveBackA').onclick=function(){saveBack('A')};
+$('saveBackB').onclick=function(){saveBack('B')};
+async function saveBack(track){
+  var handle=state[track].handle;
+  if(!handle)return;
+  try{
+    var perm=await handle.queryPermission({mode:'readwrite'});
+    if(perm!=='granted')perm=await handle.requestPermission({mode:'readwrite'});
+    if(perm!=='granted')throw new Error('没有写入权限');
+    var writable=await handle.createWritable();
+    await writable.write('\uFEFF'+makeSrt(track));
+    await writable.close();
+    state[track].cues.forEach(function(c){c.originalText=c.text;c.originalStart=c.start;c.originalEnd=c.end});
+    refreshStatsOnly();
+    alert('已保存回 '+state[track].name);
+  }catch(e){alert('覆盖保存失败：'+e.message)}
+}
+</script>
+</body>
+</html>
