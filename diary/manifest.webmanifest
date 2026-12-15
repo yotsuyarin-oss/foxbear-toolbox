@@ -8,9 +8,9 @@
   "theme_color": "#f6f8fb",
   "icons": [
     {
-      "src": "./app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "../archive-lab/apple-touch-icon-diary.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
