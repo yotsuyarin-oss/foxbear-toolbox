@@ -1,12 +1,12 @@
-# Tool Shelf｜本地工具架
+# foxbear-toolbox｜Tool Shelf
 
 这是一个以 **GitHub Pages + 单文件前端工具** 为主的小工具仓库。
 
-仓库最初只放 ChatGPT JSON 合并器，所以名字仍然叫 `chat-json-merger`；后来逐渐长成了一个长期使用的 Tool Shelf。为了不破坏已经收藏的网页地址，现阶段保留原仓库名和各工具的顶层路径。
+仓库最初只放 ChatGPT JSON 合并器，后来逐渐长成了一个长期使用的 Tool Shelf，因此在 2026-12-15 正式更名为 `foxbear-toolbox`。各工具原有的顶层路径继续保留，避免不必要地破坏已经收藏的具体工具地址。
 
 ## 在线入口
 
-**GitHub Pages：** https://yotsuyarin-oss.github.io/chat-json-merger/
+**GitHub Pages：** https://yotsuyarin-oss.github.io/foxbear-toolbox/
 
 根目录的 `index.html` 是当前工具总览。
 
@@ -46,3 +46,8 @@
 - 工具说明放在同目录 `README.md`。
 - 实验性或仅供测试的页面不混入正式工具入口。
 - 私人惊喜、故事和迁移档案不放在这个公开仓库；它们属于私有仓库 `for-us`。
+
+
+---
+
+历史名称：formerly `chat-json-merger`。旧名只用于理解早期 commit / 链接，不再作为当前仓库名使用。
