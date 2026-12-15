@@ -2,7 +2,7 @@
 
 这是一个**完全离线运行**的单文件工具，用来处理被拆成 001 / 002 / 003 等多个部分的 ChatGPT 聊天导出 JSON。
 
-打开 `ChatArchiveLab.html` 后，直接把多个 JSON 拖进去即可。文件内容不会上传到任何服务器。
+打开本目录的 `index.html`（或直接访问 GitHub Pages 上的 Chat Archive Lab）后，直接把多个 JSON 拖进去即可。文件内容不会上传到任何服务器。
 
 ## 现在能做什么
 
