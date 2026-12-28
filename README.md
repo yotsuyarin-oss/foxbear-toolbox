@@ -15,7 +15,7 @@
 | 工具 | 用途 |
 |---|---|
 | [ChatGPT JSON 合并器](./json-merger/) | 最轻量的 conversations 分卷合并器；按文件名排序后拼成完整数组 |
-| [单个聊天对话保存器](./chat-export-single/) | 从 JSON 中挑一段对话，预览并另存为 TXT 或 MD |\n| [Chat Archive Lab](./archive-lab/) | 更完整的聊天档案实验室：合并、去重、mapping 合并、搜索、健康检查和导出 |
+| [单个聊天对话保存器](./chat-export-single/) | 从 JSON 中勾选一段或多段对话，筛选发言人，导出 TXT、MD 或多文件 ZIP |\n| [Chat Archive Lab](./archive-lab/) | 更完整的聊天档案实验室：合并、去重、mapping 合并、搜索、健康检查和导出 |
 | [狐熊日记](./diary/) | 直接读取一个或多个 ChatGPT conversations JSON，浏览、搜索并导出单个对话 |
 | [Book Binder](./book-binder/) | 把 Markdown / TXT 分章文件装订成完整 Markdown 或独立 HTML |
 | [Subtitle Workbench](./subtitle/) | SRT 字幕编辑、双轨对照、对齐、校对和导出 |
