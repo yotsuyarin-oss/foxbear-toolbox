@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单个聊天对话保存器</title>
+<style>
+:root{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#24312c;background:#f5f4ee}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1020px;margin:38px auto;padding:0 18px 45px}h1{font-size:29px;margin:0 0 9px}p{line-height:1.65}.intro{color:#66746d;margin:0 0 24px}.card{background:#fff;border:1px solid #dbe3db;border-radius:16px;padding:20px;margin:0 0 17px;box-shadow:0 5px 24px #173a2109}.drop{display:block;border:2px dashed #a7b9a7;border-radius:13px;padding:30px;text-align:center;cursor:pointer;background:#fbfcf8}.drop.drag{border-color:#336a4a;background:#eaf5ec}.drop strong{display:block;margin-bottom:8px}.drop small,.muted{color:#65746b}#file{position:absolute;opacity:0;width:1px;height:1px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}.bar input{flex:1;min-width:220px}input[type=search],select{border:1px solid #c9d7cb;border-radius:9px;padding:10px;font:inherit;background:#fff;color:inherit}button{border:0;border-radius:9px;background:#245a3b;color:white;padding:11px 17px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eaf1e9;color:#244a33}.grid{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.6fr);gap:16px}.list{height:430px;overflow:auto;border:1px solid #dae4da;border-radius:11px}.entry{display:block;width:100%;padding:12px;text-align:left;background:#fff;color:inherit;border:0;border-bottom:1px solid #edf1eb;border-radius:0;font-weight:400}.entry:hover,.entry.active{background:#eaf4e9}.entry strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entry small{display:block;color:#68796b;margin-top:4px}.preview{height:430px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #dae4da;border-radius:11px;background:#fafbf8;padding:14px;line-height:1.6}.status{min-height:24px;color:#3c6450}.error{color:#a22a27}.hint{font-size:13px;color:#63726a}.bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bottom select{min-width:120px}@media(max-width:700px){.grid{grid-template-columns:1fr}.list{height:240px}.preview{height:290px}.wrap{margin-top:24px}}
+</style>
+</head>
+<body><main class="wrap">
+<h1>单个聊天对话保存器</h1>
+<p class="intro">读取 ChatGPT 导出的 <code>conversations.json</code>，或合并器生成的 JSON。按标题找到一段对话，保存为 TXT 或 Markdown。文件只在本机浏览器内读取，不上传。</p>
+<section class="card">
+  <label class="drop" id="drop" for="file"><strong>选择一个 JSON 文件，或拖到这里</strong><small>支持根数组、{ "conversations": […] }，以及单条对话对象</small></label>
+  <input id="file" type="file" accept=".json,application/json">
+  <p class="status" id="status" role="status">尚未选择文件。</p>
+</section>
+<section class="card">
+  <div class="bar"><input type="search" id="search" placeholder="搜索标题或对话 ID" aria-label="搜索对话" disabled><select id="sort" aria-label="排序" disabled><option value="recent">最近更新</option><option value="oldest">最早创建</option><option value="title">标题 A–Z</option></select><span class="muted" id="count"></span></div>
+  <div class="grid"><div class="list" id="list" aria-label="对话列表"></div><div class="preview" id="preview">选好文件后，在左边选择一段对话。</div></div>
+  <div class="bar bottom"><label for="format">保存格式</label><select id="format"><option value="md">Markdown (.md)</option><option value="txt">纯文本 (.txt)</option></select><button id="save" disabled>保存所选对话</button><span class="hint" id="detail"></span></div>
+</section>
+<p class="hint">有分支的聊天优先导出当前会话路径；未记录当前节点时按时间列出全部可读消息。图片、音频及其他附件只能保留文本提示，不能从 JSON 还原原文件。请先在右侧预览确认。</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const state={items:[],selected:null};
+  const file=$('file'),drop=$('drop');
+  file.addEventListener('change',()=>{if(file.files[0])readFile(file.files[0]);});
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag');});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');const f=[...e.dataTransfer.files].find(x=>/\.json$/i.test(x.name));if(f)readFile(f);else setStatus('请选择 .json 文件。',true);});
+  $('search').addEventListener('input',renderList);
+  $('sort').addEventListener('change',renderList);
+  $('save').addEventListener('click',saveSelected);
+
+  async function readFile(f){
+    state.items=[];state.selected=null;renderList();$('preview').textContent='正在读取…';$('save').disabled=true;
+    setStatus('正在读取 '+f.name+'…');
+    try{
+      const data=JSON.parse(await f.text());
+      const rows=Array.isArray(data)?data:Array.isArray(data?.conversations)?data.conversations:(data&&typeof data==='object'&&(data.mapping||data.messages)?[data]:null);
+      if(!rows)throw new Error('找不到对话数组。请选择 ChatGPT 导出 JSON 或合并器生成的文件。');
+      const items=rows.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));
+      if(!items.length)throw new Error('文件里没有可读取的对话。');
+      state.items=items.map((raw,i)=>({raw,i,title:String(raw.title||'未命名对话'),id:String(raw.id||raw.conversation_id||''),created:time(raw.create_time),updated:time(raw.update_time)}));
+      $('search').disabled=false;$('sort').disabled=false;$('search').value='';renderList();
+      $('preview').textContent='从左边选一段对话，先看预览，再保存。';
+      setStatus('读取完成：'+items.length+' 段对话（'+f.name+'）。');
+    }catch(err){$('search').disabled=true;$('sort').disabled=true;$('preview').textContent='无法预览。';setStatus('读取失败：'+(err?.message||String(err)),true);}
+  }
+  function renderList(){
+    const q=$('search').value.trim().toLocaleLowerCase(),mode=$('sort').value;
+    const items=state.items.filter(x=>(x.title+' '+x.id).toLocaleLowerCase().includes(q));
+    items.sort((a,b)=>mode==='title'?a.title.localeCompare(b.title,'zh-CN')||a.i-b.i:mode==='oldest'?(a.created??Infinity)-(b.created??Infinity)||a.i-b.i:(b.updated??b.created??-Infinity)-(a.updated??a.created??-Infinity)||a.i-b.i);
+    $('count').textContent=state.items.length?`显示 ${items.length} / ${state.items.length}`:'';
+    const list=$('list');list.replaceChildren();
+    for(const x of items){const button=document.createElement('button');button.className='entry'+(state.selected===x?' active':'');button.type='button';const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=x.title;small.textContent=(x.updated?'更新 '+stamp(x.updated):x.created?'创建 '+stamp(x.created):'无日期')+(x.id?' · '+x.id.slice(0,12):'');button.append(strong,small);button.onclick=()=>select(x);list.appendChild(button);}
+  }
+  function select(x){
+    state.selected=x;renderList();
+    const extracted=extract(x.raw);x.extracted=extracted;
+    $('preview').textContent=render(x,extracted,'txt').slice(0,12000)+(extracted.messages.length>0&&renderLengthHint(extracted)?'\n\n……预览只展示前 12000 字，保存时会导出全文。':'');
+    $('detail').textContent=`${extracted.messages.length} 条消息${extracted.path?' · 当前会话路径':' · 全部可读节点'}`;
+    $('save').disabled=!extracted.messages.length;
+  }
+  function renderLengthHint(extracted){return extracted.messages.reduce((n,m)=>n+m.body.length,0)>11000;}
+  function extract(c){
+    if(Array.isArray(c.messages))return {messages:c.messages.map(m=>message(m)).filter(Boolean),path:false};
+    if(!c.mapping||typeof c.mapping!=='object')return {messages:[],path:false};
+    const nodes=c.mapping;
+    let ids=[],path=false;
+    if(c.current_node&&nodes[c.current_node]){
+      const visited=new Set();let id=c.current_node;
+      while(id&&nodes[id]&&!visited.has(id)){visited.add(id);ids.push(id);id=nodes[id].parent;}
+      ids.reverse();path=true;
+    }else ids=Object.keys(nodes).sort((a,b)=>(time(nodes[a]?.message?.create_time)??Infinity)-(time(nodes[b]?.message?.create_time)??Infinity));
+    return {messages:ids.map(id=>message(nodes[id]?.message)).filter(Boolean),path};
+  }
+  function message(m){
+    if(!m||typeof m!=='object')return null;
+    const role=String(m.author?.role||m.role||'未知');
+    const body=contentText(m.content??m.text??'');
+    if(!body.trim())return null;
+    return {role,name:m.author?.name||'',body,at:time(m.create_time??m.timestamp)};
+  }
+  function contentText(content){
+    if(typeof content==='string')return content;
+    if(Array.isArray(content))return content.map(partText).filter(Boolean).join('\n\n');
+    if(!content||typeof content!=='object')return '';
+    if(Array.isArray(content.parts))return content.parts.map(partText).filter(Boolean).join('\n\n');
+    if(typeof content.text==='string')return content.text;
+    if(typeof content.result==='string')return content.result;
+    if(content.content)return contentText(content.content);
+    if(content.content_type&&content.content_type!=='text')return `[${content.content_type}：非文本内容未包含在 JSON 文本中]`;
+    return '';
+  }
+  function partText(p){
+    if(typeof p==='string')return p;
+    if(!p||typeof p!=='object')return '';
+    if(typeof p.text==='string')return p.text;
+    if(typeof p.content==='string')return p.content;
+    const kind=String(p.content_type||p.type||'附件');
+    if(/image/i.test(kind))return '[图片：原文件未包含在 JSON 中]';
+    if(/audio/i.test(kind))return '[音频：原文件未包含在 JSON 中]';
+    if(/video/i.test(kind))return '[视频：原文件未包含在 JSON 中]';
+    return `[${kind}：非文本内容]`;
+  }
+  function render(x,ex,format){
+    const head=format==='md'?`# ${x.title.replace(/\n/g,' ')}\n`:`${x.title}\n${'='.repeat(Math.min(60,x.title.length+4))}\n`;
+    const meta=[x.created?'创建：'+stamp(x.created):null,x.updated?'更新：'+stamp(x.updated):null,x.id?'对话 ID：'+x.id:null].filter(Boolean).join('\n');
+    const lines=ex.messages.map((m,i)=>{
+      const label=({user:'你',assistant:'助手',system:'系统',developer:'开发者',tool:'工具'}[m.role]||m.role)+(m.name?' · '+m.name:'');
+      const title=`${i+1}. ${label}${m.at?' · '+stamp(m.at):''}`;
+      return format==='md'?`## ${title}\n\n${m.body.trim()}`:`${title}\n${'-'.repeat(36)}\n${m.body.trim()}`;
+    });
+    return head+'\n'+meta+'\n\n'+lines.join(format==='md'?'\n\n---\n\n':'\n\n'+'='.repeat(60)+'\n\n')+'\n';
+  }
+  function saveSelected(){
+    const x=state.selected;if(!x?.extracted?.messages.length)return;
+    const format=$('format').value,text=render(x,x.extracted,format);
+    const date=x.created?new Date(x.created).toISOString().slice(0,10):'未标日期';
+    const safe=x.title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\s+/g,' ').replace(/[. ]+$/,'').trim().slice(0,70)||'未命名对话';
+    const name=`${date}_${safe}.${format}`,blob=new Blob(['\ufeff',text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);setStatus('已请求下载：'+name);
+  }
+  function time(v){if(v===null||v===undefined||v==='')return null;const n=Number(v),d=Number.isFinite(n)?new Date(n<1e11?n*1000:n):new Date(v);return Number.isFinite(d.getTime())?d.getTime():null;}
+  function stamp(v){return new Date(v).toLocaleString('zh-CN',{hour12:false});}
+  function setStatus(s,bad=false){$('status').textContent=s;$('status').classList.toggle('error',bad);}
+})();
+</script>
+</body></html>
