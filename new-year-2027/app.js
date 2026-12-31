@@ -153,7 +153,7 @@ function renderPostcard(){let scene=scenes.find(s=>s.key===state.scene)||scenes[
 
 function renderSky(){
  const focus=skyFocus>=0?skyNotes[skyFocus]:null;
- const pts=skyNotes.map((n,i)=>'<button class="sky-point '+(state.skySeen.includes(i)?'found':'')+'" data-star="'+i+'" style="left:'+n.x+'%;top:'+n.y+'%" aria-label="第 '+(i+1)+' 颗星：'+el(n.title)+'" title="'+el(n.title)+'"></button>').join('');
+ const pts=skyNotes.map((n,i)=>'<button class="sky-point '+(state.skySeen.includes(i)?'found':'')+'" data-star="'+i+'" aria-pressed="'+state.skySeen.includes(i)+'" style="left:'+n.x+'%;top:'+n.y+'%" aria-label="第 '+(i+1)+' 颗星：'+el(n.title)+'" title="'+el(n.title)+'"></button>').join('');
  const found=state.skySeen.map(i=>skyNotes[i]).filter(Boolean);
  const lines=found.length>1?'<svg class="sky-network" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+found.map(n=>n.x+','+n.y).join(' ')+'" fill="none" stroke="#e3cf9a" stroke-width=".3" stroke-dasharray="1.7 1.2" opacity=".7"/></svg>':'';
  return '<p class="section-note">今天不讲星座运势。我画了七颗星，每颗都有一句想和你说的话。点过的星会连成我们自己的路线。星可以重复点，不用集齐。</p>'+
@@ -222,7 +222,7 @@ function bind(){
  else if(d.backMap!==undefined){stopSound();$('room').hidden=true;activeRoom='';animateScroll($('carriages'))}
  });
  $('room-content').addEventListener('input',e=>{if(e.target.id==='radio-dial')updateRadio(e.target.value);if(e.target.id==='note'){postcardText=e.target.value;$('card-message').textContent=postcardText||'给未来某个普通日子的我：\n今天也可以慢慢来。'}});
- $('restart').addEventListener('click',()=>{if(!confirm('清除本机保存的车厢盖章和选择，从头检票？礼物文件不会被删除。'))return;stopSound();state=defaultState();postcardText='';skyFocus=-1;persist();$('room').hidden=true;activeRoom='';$('journey').hidden=true;$('welcome').hidden=false;renderMap();window.scrollTo(0,0);notice('可以重新登车了。')});
+ $('restart').addEventListener('click',()=>{if(!confirm('清除本机保存的车厢盖章和选择，从头检票？礼物文件不会被删除。'))return;stopSound();state=defaultState();postcardText='';skyFocus=-1;$('resume').hidden=true;persist();$('room').hidden=true;activeRoom='';$('journey').hidden=true;$('welcome').hidden=false;renderMap();window.scrollTo(0,0);notice('可以重新登车了。')});
  $('image-close').addEventListener('click',closeImageDialog);
  $('image-dialog').addEventListener('click',e=>{if(e.target===$('image-dialog'))closeImageDialog()});
  $('moon').addEventListener('click',()=>{moonClicks++;if(moonClicks>=3){moonClicks=0;$('secret').hidden=false;$('secret-close').focus()}});
