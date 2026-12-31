@@ -120,7 +120,7 @@ const luggageItems=[
  ['🔧','小工具','不是所有问题都要立刻解决，但有工具总没坏处。']
 ];
 
-function defaultState(){return {visited:[],lostSeen:[],storyStep:0,storyChoices:[],dishes:[],signals:[],courtStep:0,courtChoices:[],scene:'sea',skySeen:[],baggage:[]};}
+function defaultState(){return {visited:[],lostSeen:[],storyStep:0,storyChoices:[],dishes:[],signals:[],courtStep:0,courtChoices:[],scene:'sea',skySeen:[],baggage:[],lastRoom:''};}
 let state=defaultState();try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved&&typeof saved==='object'){state=Object.assign(defaultState(),saved);['visited','lostSeen','storyChoices','dishes','signals','courtChoices','skySeen','baggage'].forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});}}catch(e){}
 let activeRoom='',postcardText='',moonClicks=0,audioCtx=null,audioNodes=[],skyFocus=-1,previewURL=null;
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){}}
@@ -130,7 +130,7 @@ function notice(s){const t=$('toast');t.textContent=s;t.style.display='block';cl
 function animateScroll(node){node.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function visited(room){if(!state.visited.includes(room)){state.visited.push(room);persist();}renderMap()}
 function renderMap(){document.querySelectorAll('[data-room]').forEach(b=>{let done=state.visited.includes(b.dataset.room);b.classList.toggle('visited',done);b.querySelector('.stamp').textContent=done?'✓ 已盖章':'未到访'});$('progress-label').textContent=state.visited.length+' / '+ROOM_ORDER.length+' 个车厢已到访';$('progress-bar').style.width=Math.min(100,state.visited.length/ROOM_ORDER.length*100)+'%'}
-function openRoom(id){if(!DESCS[id])return;stopSound();activeRoom=id;visited(id);$('room-index').textContent=DESCS[id][0];$('room-title').textContent=DESCS[id][1];$('room-description').textContent=DESCS[id][2];$('room').hidden=false;refresh();animateScroll($('room'))}
+function openRoom(id){if(!DESCS[id])return;stopSound();activeRoom=id;state.lastRoom=id;visited(id);persist();$('room-index').textContent=DESCS[id][0];$('room-title').textContent=DESCS[id][1];$('room-description').textContent=DESCS[id][2];$('room').hidden=false;refresh();animateScroll($('room'))}
 function paperLetter(i,summary){return '<details><summary>'+el(summary||'读一读我之前留下的那封信')+' <span aria-hidden="true">↘</span></summary><div class="letter">'+line(originals[i].body)+'</div><p class="signed">'+el(originals[i].sign)+'</p></details>'}
 function refresh(){if(!activeRoom)return;const f={lost:renderLost,ordinary:renderOrdinary,dining:renderDining,radio:renderRadio,court:renderCourt,postcard:renderPostcard,sky:renderSky,baggage:renderBaggage,end:renderEnd}[activeRoom];$('room-content').innerHTML=f()}
 function renderLost(){let i=state.lostSeen[state.lostSeen.length-1],o=objects[i];return '<p class="section-note">失物不是东西真的遗失了，是有些细节值得放进口袋。你可以随意翻看六只盒子。</p>'+
@@ -194,6 +194,8 @@ function closeImageDialog(){$('image-dialog').hidden=true;$('image-result').remo
 function bind(){
  for(let i=0;i<75;i++){let s=document.createElement('i');s.className='star';s.style.left=((i*53+7)%100)+'%';s.style.top=((i*41+13)%100)+'%';s.style.animationDelay=(i%11)*.36+'s';s.style.width=s.style.height=(i%6===0?3:1.5)+'px';$('stars').appendChild(s)}
  $('board').addEventListener('click',()=>{$('welcome').hidden=true;$('journey').hidden=false;renderMap();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})});
+ if(state.lastRoom&&DESCS[state.lastRoom]&&state.visited.includes(state.lastRoom))$('resume').hidden=false;
+ $('resume').addEventListener('click',()=>{$('welcome').hidden=true;$('journey').hidden=false;renderMap();openRoom(state.lastRoom)});
  document.querySelectorAll('[data-room]').forEach(b=>b.addEventListener('click',()=>openRoom(b.dataset.room)));
  $('close-room').addEventListener('click',()=>{stopSound();$('room').hidden=true;activeRoom='';animateScroll($('carriages'))});
  $('room-content').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;if(d.object!==undefined){let i=Number(d.object);state.lostSeen=state.lostSeen.filter(x=>x!==i);state.lostSeen.push(i);persist();refresh()}
