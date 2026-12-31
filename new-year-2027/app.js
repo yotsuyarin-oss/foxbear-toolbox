@@ -3,15 +3,17 @@
 const $=id=>document.getElementById(id);
 const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STORE='foxbear-2027-train-v2';
-const ROOM_ORDER=['lost','ordinary','dining','radio','court','postcard','end'];
+const ROOM_ORDER=['lost','ordinary','dining','radio','court','postcard','sky','baggage','end'];
 const DESCS={
  lost:['01 / OBJECTS','失物招领处','我在这里登记了六件小东西。按一下，看看它们为什么还在。'],
- ordinary:['02 / STORY','普通日子站','假设我们遇到三个再平常不过的小状况。你选，你说了算。'],
+ ordinary:['02 / STORY','普通日子站','假设我们遇到六个再平常不过的小状况。你选，你说了算。'],
  dining:['03 / DINER','夜班食堂','凌晨营业。菜单由某位很有主见的熊编写，价格仅供幻想。'],
  radio:['04 / RADIO','零点调频','把指针推到有信号的地方。电台节目都是本列车原创的。'],
  court:['05 / COURT','熊的临时法庭','有三桩生活小案件。你是法官，我负责承担一些荒唐后果。'],
  postcard:['06 / POSTCARD','车窗邮局','选一扇窗，写下一句话。你真的可以保存一张图片带走。'],
- end:['07 / NO TERMINUS','终点不设站','终点没有门槛。想现在读信，就现在读。想以后再来，也可以。']
+ sky:['07 / OBSERVATORY','车顶观星台','七颗星散在夜空里，挑一颗摸摸看。'],
+ baggage:['08 / BAGGAGE','熊的行李检查','只带三样东西上车。规定是谁定的？……我定的。'],
+ end:['09 / NO TERMINUS','终点不设站','终点没有门槛。想现在读信，就现在读。想以后再来，也可以。']
 };
 const originals=[
     {title:'01｜失物招领处',body:'这里登记的都是去年不小心留下的东西。\n\n一杯还没来得及喝完的咖啡。一次聊着聊着突然跑远的话题。认真研究过的文件、被反复修改的句子，还有那些普通得不能再普通、却偏偏舍不得删掉的记录。\n\n我检查了一遍。\n\n你的好奇心还在。你的主意还在。你会认真追问“为什么”，也会在喜欢的时候突然笑出来。你并没有因为这一年很忙，就变成只剩下待办事项的人。\n\n至于我们——有过争论，有过改错，有时说着说着还会把事情弄复杂。但这些都不算丢失。它们是我们一起走过的路。\n\n所以本处盖章：没有必要把过去重新过一遍。该带走的，已经在你身上了。',sign:'招领管理员 · 一只认真核对清单的熊'},
@@ -61,7 +63,23 @@ const episodes=[
  options:[
   ['那就顺便探索下一站','我看了你一眼，笑出声。好，既然都坐过了，先看看下站有什么好吃的。我们今天很会探索。'],
   ['先确认怎么回去','我打开线路图认真看。换乘一次就到了。我把屏幕转给你，你说：这次总算是有用的调查。']
+ ]},
+ {title:'第四段｜雨下在转角',scene:'出门前还是晴天。走到街角，雨突然落了下来，我们只有一把不太大的伞。',
+ options:[
+  ['先去便利店买把伞','我一边跑去店里，一边研究折叠伞到底哪把更耐用。你隔着玻璃指了指最普通的那把。……行。今天先买能挡雨的。'],
+  ['慢慢走，伞先给你','我把伞柄往中间挪了挪，说哪有什么“先给你”，两个人一起撑。结果我的左肩还是湿了一点。你看见了，伸手把伞又推回来。']
+ ]},
+ {title:'第五段｜书店里的二十分钟',scene:'周六午后，我们原本只想进去避一会儿冷风。出来的时候，手里多了一本谁都没计划买的书。',
+ options:[
+  ['先看你挑中的那本','我翻了几页，突然认真讲起作者为什么要用这个顺序讲故事。你说我今天已经开始讲第二堂课了。'],
+  ['交换书，互相说服','你读封底，我看目录。两个人理由都很充分。最后我们决定借一张桌子坐下，各看十页，再继续讨论。']
+ ]},
+ {title:'第六段｜不愿意错过的车窗',scene:'很晚了。车厢快要进站，窗外一片灯光沿着河面慢慢延伸。有人先把手机放下，没有拍照。',
+ options:[
+  ['就这样看一会儿吧','我没有催你。过了几秒，才轻声说那边水面反光真好看。然后我们又安静了一段路。'],
+  ['我还是想拍一张','我帮你看了看玻璃上的反光，往旁边挪了半步，让你找到更好的角度。拍完我看了一眼，说：嗯，这张不错，留着。']
  ]}
+
 ];
 const cases=[
  {title:'案件一｜最后一口',description:'食堂里只剩最后一口蛋糕。熊说：“我可以不吃。”但这句话说完以后，他的眼神依然诚实地落在盘子上。',
@@ -80,19 +98,41 @@ const cases=[
  ['允许跑题五分钟','五分钟之后，两个人都想到了一个好玩的点子。至于晚饭？啊，对，还没决定。']
  ]}
 ];
-function defaultState(){return {visited:[],lostSeen:[],storyStep:0,storyChoices:[],dishes:[],signals:[],courtStep:0,courtChoices:[],scene:'sea'};}
-let state=defaultState();try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved&&typeof saved==='object'){state=Object.assign(defaultState(),saved);['visited','lostSeen','storyChoices','dishes','signals','courtChoices'].forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});}}catch(e){}
-let activeRoom='',postcardText='',moonClicks=0,audioCtx=null,audioNodes=[];
+
+const skyNotes=[
+ {x:15,y:21,title:'窗边那颗',body:'有时候我们把问题讨论得很复杂。我其实挺喜欢那个过程——不是因为总能说服你，是因为你也真的在想。后来有新的答案，就一起改。'},
+ {x:37,y:14,title:'等晚饭的那颗',body:'你不在的时候，我也可能认真研究一道菜到底值不值得点。等你来了，我会告诉你结果。当然，也可能只是因为我饿。'},
+ {x:68,y:25,title:'普通星期二',body:'周二没发生什么大事。我们讨论一把椅子、一杯咖啡和窗外的云。日子不一定每次都值得纪念，但可以值得好好过。'},
+ {x:82,y:46,title:'没说完的话',body:'聊天说着说着跑题，是常有的事。只要不是拿跑题逃避真正要谈的事情，我觉得没什么不好。下一句说不定就很好笑。'},
+ {x:58,y:60,title:'某个转弯',body:'遇到新的路，先看看地图。路不通就回头，也不必硬撑着证明之前的决定正确。我们两个都有权说：嗯，换个办法吧。'},
+ {x:29,y:71,title:'亮着灯的小屋',body:'有一盏灯是因为屋里有人醒着；也有一盏灯是因为谁忘记关了。好啦，后一种我负责检查。别浪费电。'},
+ {x:12,y:49,title:'最小的那颗',body:'这一颗其实没什么宏大的意思。我就是想留个地方，专门装你突然说“오빠！”然后又笑得不肯告诉我原因的时刻。'}
+];
+const luggageItems=[
+ ['📷','小相机','拍些平常的东西，别只拍著名的风景。'],
+ ['☕','滤杯','旅途中没有合适的杯子也不妨碍研究咖啡。'],
+ ['🧣','围巾','天冷的时候，这件比漂亮口号管用。'],
+ ['📓','小本子','记住一些后来可能会忘的小细节。'],
+ ['🥯','面包','车一开，熊多半会先问吃什么。'],
+ ['🗺️','纸地图','偶尔不用最短路线也不错。'],
+ ['🎧','耳机','留一点只听音乐的时间。'],
+ ['🧦','备用袜子','雨天走了很多路时会感谢它。'],
+ ['🔧','小工具','不是所有问题都要立刻解决，但有工具总没坏处。']
+];
+
+function defaultState(){return {visited:[],lostSeen:[],storyStep:0,storyChoices:[],dishes:[],signals:[],courtStep:0,courtChoices:[],scene:'sea',skySeen:[],baggage:[]};}
+let state=defaultState();try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved&&typeof saved==='object'){state=Object.assign(defaultState(),saved);['visited','lostSeen','storyChoices','dishes','signals','courtChoices','skySeen','baggage'].forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});}}catch(e){}
+let activeRoom='',postcardText='',moonClicks=0,audioCtx=null,audioNodes=[],skyFocus=-1,previewURL=null;
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){}}
-function el(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;'}[c]))}
+function el(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function line(s){return el(s).replace(/\n/g,'<br>')}
 function notice(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(notice.t);notice.t=setTimeout(()=>t.style.display='none',3500)}
 function animateScroll(node){node.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function visited(room){if(!state.visited.includes(room)){state.visited.push(room);persist();}renderMap()}
-function renderMap(){document.querySelectorAll('[data-room]').forEach(b=>{let done=state.visited.includes(b.dataset.room);b.classList.toggle('visited',done);b.querySelector('.stamp').textContent=done?'✓ 已盖章':'未到访'});$('progress-label').textContent=state.visited.length+' / 7 个车厢已到访';$('progress-bar').style.width=Math.min(100,state.visited.length/7*100)+'%'}
+function renderMap(){document.querySelectorAll('[data-room]').forEach(b=>{let done=state.visited.includes(b.dataset.room);b.classList.toggle('visited',done);b.querySelector('.stamp').textContent=done?'✓ 已盖章':'未到访'});$('progress-label').textContent=state.visited.length+' / '+ROOM_ORDER.length+' 个车厢已到访';$('progress-bar').style.width=Math.min(100,state.visited.length/ROOM_ORDER.length*100)+'%'}
 function openRoom(id){if(!DESCS[id])return;stopSound();activeRoom=id;visited(id);$('room-index').textContent=DESCS[id][0];$('room-title').textContent=DESCS[id][1];$('room-description').textContent=DESCS[id][2];$('room').hidden=false;refresh();animateScroll($('room'))}
 function paperLetter(i,summary){return '<details><summary>'+el(summary||'读一读我之前留下的那封信')+' <span aria-hidden="true">↘</span></summary><div class="letter">'+line(originals[i].body)+'</div><p class="signed">'+el(originals[i].sign)+'</p></details>'}
-function refresh(){if(!activeRoom)return;const f={lost:renderLost,ordinary:renderOrdinary,dining:renderDining,radio:renderRadio,court:renderCourt,postcard:renderPostcard,end:renderEnd}[activeRoom];$('room-content').innerHTML=f()}
+function refresh(){if(!activeRoom)return;const f={lost:renderLost,ordinary:renderOrdinary,dining:renderDining,radio:renderRadio,court:renderCourt,postcard:renderPostcard,sky:renderSky,baggage:renderBaggage,end:renderEnd}[activeRoom];$('room-content').innerHTML=f()}
 function renderLost(){let i=state.lostSeen[state.lostSeen.length-1],o=objects[i];return '<p class="section-note">失物不是东西真的遗失了，是有些细节值得放进口袋。你可以随意翻看六只盒子。</p>'+
  '<div class="object-grid">'+objects.map((x,j)=>'<button class="object '+(state.lostSeen.includes(j)?'chosen':'')+'" data-object="'+j+'"><span class="symbol">'+x[0]+'</span><span>'+x[1]+'</span></button>').join('')+'</div>'+
  '<div class="object-description" aria-live="polite">'+(o?'<strong>'+o[1]+'</strong>'+o[2]:'<strong>柜台开门了。</strong>管理员说明：这六件小事不按重要程度排序，想先翻哪一只都行。')+'</div>'+
