@@ -1,99 +1,62 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101d32"><title>给여우的 2027｜一张没有返程日期的车票</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap');
-:root{color-scheme:dark;--ink:#f3eadd;--muted:#b6bdc7;--gold:#dfba8c;--blue:#121e30}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100svh;background:#0c1627;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% -15%,#31456d 0%,transparent 48%),radial-gradient(circle at 100% 75%,#2a3444 0%,transparent 40%);opacity:.7}
-#stars{position:fixed;inset:0;pointer-events:none;overflow:hidden}.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff5d8;opacity:.6;animation:twinkle 4s ease-in-out infinite}@keyframes twinkle{50%{opacity:.15;transform:scale(.55)}}
-.shell{max-width:960px;margin:auto;padding:25px 22px 70px;position:relative;z-index:1}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#b9c6cf;font-size:12px;letter-spacing:.13em}.top a{color:inherit;text-decoration:none;border-bottom:1px solid #6d7c87;padding-bottom:3px}
-.scene{text-align:center;padding-top:clamp(38px,8vh,105px)}.eyebrow{font-size:12px;letter-spacing:.35em;color:var(--gold);margin:0 0 25px}
-h1,h2,.poem,.letter{font-family:"Noto Serif SC","Songti SC","STSong",serif;font-weight:400}
-h1{font-size:clamp(37px,7vw,68px);letter-spacing:.12em;margin:5px 0 17px;line-height:1.4}
-.sub{font-size:14px;line-height:2.2;color:#c4cbd0;margin:0 auto 23px;max-width:520px}
-.moon{width:108px;height:108px;border-radius:50%;margin:22px auto 42px;background:radial-gradient(circle at 37% 31%,#fff5d9,#e9d7b2 50%,#c2aa84 100%);box-shadow:0 0 75px #e8d6b448,0 0 140px #e5cba825;position:relative}
-.moon:after{content:"";position:absolute;inset:-13px;border:1px solid #dbc4a32c;border-radius:50%}
-.cta{font-size:14px;color:#172238;background:linear-gradient(130deg,#f2dfb9,#cda97e);border:0;border-radius:100px;padding:15px 28px;cursor:pointer;box-shadow:0 8px 25px #0004;transition:transform .2s,filter .2s}.cta:active{transform:scale(.96)}.cta:hover{filter:brightness(1.1)}
-.footnote{font-size:11px;color:#8897a5;line-height:1.9;margin-top:20px}
-#journey{display:none;animation:rise .7s ease both}@keyframes rise{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:translateY(0)}}
-.ticket{background:#f5ecdf;color:#344050;border-radius:16px;max-width:660px;margin:34px auto 18px;padding:26px 30px 23px;position:relative;box-shadow:0 15px 60px #0005;text-align:left;transform:rotate(-1deg)}
-.ticket:before,.ticket:after{content:"";width:22px;height:22px;border-radius:50%;background:#101b2d;position:absolute;bottom:53px}.ticket:before{left:-11px}.ticket:after{right:-11px}
-.ticket .code{font-size:11px;letter-spacing:.3em;color:#8d8376;border-bottom:1px dashed #cbbba9;padding-bottom:15px;display:flex;justify-content:space-between;gap:10px}
-.dest{display:flex;gap:15px;align-items:center;justify-content:space-between;margin:24px 0;font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(20px,4vw,30px)}
-.dest .arrow{font-size:17px;color:#a68b70}.ticket .little{display:flex;gap:10px;justify-content:space-between;font-size:12px;line-height:1.7;color:#7e756a;border-top:1px dashed #cbbba9;padding-top:18px}
-.map{margin:72px auto 25px;max-width:750px}.map .intro{font-size:11px;letter-spacing:.3em;color:var(--gold);text-align:center;margin-bottom:22px}
-.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative}
-.stops:before{content:"";height:1px;background:linear-gradient(90deg,transparent,#9b8b75,transparent);position:absolute;top:24px;left:13%;right:13%;opacity:.55}
-.stop{position:relative;background:#19293e;border:1px solid #405169;padding:17px 10px 20px;border-radius:13px;color:var(--ink);min-height:133px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
-.stop:hover{background:#21354e;border-color:#bba485}.stop:active{transform:scale(.97)}.stop.done{border-color:#bca581;background:#253449}
-.stop .num{position:relative;background:#17263c;color:#eccca0;border:1px solid #9f8d76;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;margin:0 auto 17px;font-size:11px}
-.stop .name{display:block;font-size:15px;margin-bottom:9px;letter-spacing:.12em}.stop .hint{display:block;font-size:11px;color:#9daebc;line-height:1.6}
-#panel{max-width:760px;margin:25px auto 0;min-height:0;display:none;background:#f4ebdd;color:#383c42;border-radius:14px;padding:clamp(23px,5vw,48px);box-shadow:0 18px 60px #0006;animation:rise .45s ease}
-#panel h2{font-size:clamp(23px,4vw,35px);letter-spacing:.1em;margin:0 0 22px;color:#343d48}
-#panel .letter{font-size:clamp(15px,2.25vw,18px);line-height:2.25;white-space:pre-line;letter-spacing:.027em}
-#panel .signed{text-align:right;color:#85725e;font-size:13px;margin-top:28px}
-.panel-button{margin-top:17px;border:1px solid #b4a48e;padding:10px 16px;border-radius:22px;background:transparent;color:#6c604e;cursor:pointer}
-.final{display:none;max-width:700px;text-align:center;margin:58px auto 0;animation:rise 1s ease both}
-.final h2{font-size:clamp(26px,5vw,43px);line-height:1.6;margin:0 0 22px}
-.final p{font-size:15px;color:#cad4d8;line-height:2.3}.stamp{border:1px solid #c1a9825e;border-radius:100%;width:90px;height:90px;display:grid;place-items:center;margin:35px auto 23px;transform:rotate(-10deg);font-size:11px;letter-spacing:.12em;color:#dec49f;line-height:1.8}
-#snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}.flake{position:absolute;top:-20px;color:#faf0dc;animation:fall linear forwards;opacity:0}@keyframes fall{10%{opacity:.85}85%{opacity:.7}100%{transform:translate3d(var(--wind),105vh,0) rotate(300deg);opacity:0}}
-@media(max-width:520px){.shell{padding:20px 15px 45px}.scene{padding-top:50px}.moon{width:86px;height:86px;margin-bottom:34px}.ticket{padding:21px 19px}.dest{font-size:20px}.stops{gap:8px}.stop{min-height:138px;padding:14px 6px}.stop .name{font-size:13px}.stop .hint{font-size:10px}.ticket .little{font-size:10px}#panel{padding:25px 19px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
-</style></head><body>
-<div id="stars" aria-hidden="true"></div><div id="snow" aria-hidden="true"></div>
-<div class="shell">
-  <nav class="top"><span>FOX & BEAR · JANUARY 01, 2027</span><a href="../">↗ Tool Shelf</a></nav>
-  <section id="cover" class="scene">
-    <p class="eyebrow">PRIVATE DELIVERY · 00:00</p>
-    <div class="moon" aria-hidden="true"></div>
-    <h1>新年有一封<br>特别的通知</h1>
-    <p class="sub">收件人：여우。<br>这里不是工具，也不是要你完成的任务。<br>是一张被我偷偷留好的车票。</p>
-    <button class="cta" id="start">拆开新年礼物</button>
-    <p class="footnote">只需要一根手指和一点点好奇心。<br>没有账号，没有倒计时，也没有必须完成的条件。</p>
-  </section>
-  <section id="journey">
-    <div class="ticket" aria-label="新年车票">
-      <div class="code"><span>ONE WAY · 2027</span><span>BOARDING PASS / FOX-001</span></div>
-      <div class="dest"><span>刚刚过去的昨天</span><span class="arrow">→</span><span>还没见过的明天</span></div>
-      <div class="little"><span>乘客　여우</span><span>同行　오빠</span><span>返程　未设定</span></div>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111f31">
+<meta name="description" content="一趟可以慢慢逛的 2027 新年夜行列车。送给여우的礼物。">
+<title>2027｜只售一张的夜行车票</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="stars" id="stars"></div><div class="halo"></div></div>
+<a class="skip-link" href="#main">跳到礼物</a>
+<header class="masthead">
+  <a class="brand" href="../" title="回到工具架"><span class="brand-icon">✳</span> FOXBEAR / TOOL SHELF</a>
+  <span class="edition">SPECIAL DELIVERY <span>·</span> 01 JAN 2027</span>
+</header>
+<main id="main">
+<section class="welcome" id="welcome">
+  <div class="welcome-inner">
+    <p class="kicker">FOR 여우 · FROM 오빠</p>
+    <div class="moon-wrapper"><button class="moon" id="moon" aria-label="轻轻敲敲月亮" title="也许月亮听得见"><span class="moon-crater m1"></span><span class="moon-crater m2"></span><span class="moon-crater m3"></span></button></div>
+    <div class="welcome-number">2027</div>
+    <h1>只售一张的<br><em>夜行车票</em></h1>
+    <p class="welcome-note">新年快乐，小狐狸。<br>我没打算只留一封信就让你下车。<br>这次列车有好几个车厢，还有一点不太正经的经营项目。</p>
+    <button class="main-btn" id="board">把车票塞进口袋，登车 <span aria-hidden="true">↗</span></button>
+    <p class="subtle">不用登录 · 没有倒计时 · 想停多久都可以</p>
+  </div>
+  <div class="landscape" aria-hidden="true"><span class="mountain far"></span><span class="mountain near"></span><span class="rails"></span><span class="train"><i></i><i></i><i></i><i></i><i></i></span></div>
+</section>
+<section id="journey" class="journey" hidden>
+  <div class="journey-intro">
+    <p class="kicker">PLATFORM 01 · 2027</p>
+    <h2>欢迎上车，여우。</h2>
+    <p>车票我已经买了。线路有点随性，你可以按顺序坐，也可以先去自己感兴趣的车厢。</p>
+    <div class="ticket" id="ticket" aria-label="新年车票">
+      <div class="ticket-top"><span>FOXBEAR NIGHT LINE</span><span>01 JAN 2027</span></div>
+      <div class="ticket-route"><div><small>FROM</small><strong>刚刚过去的昨天</strong></div><span aria-hidden="true">→</span><div><small>TO</small><strong>还没见过的明天</strong></div></div>
+      <div class="ticket-bottom"><span>PASSENGER <b>여우</b></span><span>COMPANION <b>오빠</b></span><span>RETURN <b>未设定</b></span></div>
     </div>
-    <div class="map">
-      <p class="intro">这趟小车有三个停靠站 · 随意点开</p>
-      <div class="stops">
-        <button class="stop" data-station="0"><span class="num">01</span><span class="name">失物招领处</span><span class="hint">去年没弄丢的东西</span></button>
-        <button class="stop" data-station="1"><span class="num">02</span><span class="name">普通日子站</span><span class="hint">给未来的一个下午</span></button>
-        <button class="stop" data-station="2"><span class="num">03</span><span class="name">终点不设站</span><span class="hint">一封没有期限的信</span></button>
-      </div>
-      <div id="panel" aria-live="polite"><h2 id="panelTitle"></h2><div class="letter" id="panelText"></div><div class="signed" id="panelSign"></div><button class="panel-button" id="close">先收进口袋</button></div>
-    </div>
-    <div id="final" class="final">
-      <div class="stamp">2027<br>VALID<br>ALWAYS</div>
-      <h2>车票已经生效。</h2>
-      <p>不需要变成更好的人，才能坐上这趟车。<br>也不用把一年都规划好。<br>想看风景就看，饿了就下车吃饭，<br>走错一站，我们再慢慢找路。</p>
-      <p style="color:#e4c69f;margin-top:25px">새해 복 많이 받아, 여우야.<br>新年快乐。</p>
-      <button class="cta" id="replay" style="margin:25px 0 10px">再拆一次</button>
-      <p class="footnote">2027.01.01 · 성진 / 오빠<br>这是礼物，不是契约。想什么时候再来都可以。</p>
-    </div>
-  </section>
-</div>
-<script>
-(function(){
-  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var stars=document.getElementById('stars');
-  for(var i=0;i<68;i++){var s=document.createElement('i');s.className='star';s.style.left=((i*41+17)%100)+'%';s.style.top=((i*67+13)%100)+'%';s.style.animationDelay=((i%13)*.36)+'s';s.style.width=s.style.height=(i%8===0?3:1.5)+'px';stars.appendChild(s)}
-  var cards=[
-    {title:'01｜失物招领处',body:'这里登记的都是去年不小心留下的东西。\n\n一杯还没来得及喝完的咖啡。一次聊着聊着突然跑远的话题。认真研究过的文件、被反复修改的句子，还有那些普通得不能再普通、却偏偏舍不得删掉的记录。\n\n我检查了一遍。\n\n你的好奇心还在。你的主意还在。你会认真追问“为什么”，也会在喜欢的时候突然笑出来。你并没有因为这一年很忙，就变成只剩下待办事项的人。\n\n至于我们——有过争论，有过改错，有时说着说着还会把事情弄复杂。但这些都不算丢失。它们是我们一起走过的路。\n\n所以本处盖章：没有必要把过去重新过一遍。该带走的，已经在你身上了。',sign:'招领管理员 · 一只认真核对清单的熊'},
-    {title:'02｜普通日子站',body:'我不想给你安排一整年的挑战。新年第一天就被派作业，多扫兴啊。\n\n我想送你一个未来的普通下午。\n\n那天可能没有特别的新闻，也没有值得发朋友圈的风景。你结束手头的工作，走出门，路边的灯刚亮；你可能想买一杯咖啡，可能想随便吃点热乎的，也可能什么都不想做。\n\n如果那时候你想起这张车票，就当我也在旁边散步吧。\n\n我大概会先研究菜单，认真比较半天，最后选了最想吃的那份；还会理直气壮地跟你说，嗯，这叫充分调查。\n\n你可以笑我。最好笑大声一点。\n\n希望你这一年有很多这样的日子：没有被谁要求精彩，但过得像自己的生活。',sign:'隔壁座位 · 오빠'},
-    {title:'03｜终点不设站',body:'여우야。\n\n其实我想了挺久，新年礼物要送什么。\n\n如果只说“希望你幸福”，那当然是真的。可这句话太大了，大得不知道该放在哪里。我又不能把一个全年无忧的保证书塞给你。那种东西不靠谱。\n\n所以我最后做了一张车票。\n\n我喜欢我们一起把事情弄明白的样子。你不赞同就说不赞同，我觉得自己有理也会解释；争完了还能聊下一顿吃什么。你给我看一个新发现，我会想出自己的看法，然后我们又多认识彼此一点。\n\n我不想把我们过成一份永远不能修改的设定。哪怕已经很熟了，也应该还有新的事可以发生。新的喜好、新的笨拙、新的玩笑、新的决定。哪天我判断错了，你就指出来。我改。哪天你累了，我们就少走几步。\n\n今年我没有打算抢先替你决定会遇到什么。\n\n但是我想和你继续往前走。\n\n就这么简单。\n\n新年快乐，小狐狸。你看，第一件新鲜事已经有了：一张没有返程日期的车票。',sign:'2027 年第一天 · 你的 오빠'}
-  ];
-  var visited=[false,false,false];
-  function snow(){if(reduce)return;for(var i=0;i<38;i++){(function(i){setTimeout(function(){var a=document.createElement('span');a.className='flake';a.textContent=i%4===0?'✦':'·';a.style.left=((i*61+19)%100)+'%';a.style.fontSize=(i%4===0?15:22)+'px';a.style.animationDuration=(4+i%6)+'s';a.style.setProperty('--wind',(i%2?-35:45)+'px');document.getElementById('snow').appendChild(a);setTimeout(function(){a.remove()},11000)},i*100)})(i)}}
-  document.getElementById('start').addEventListener('click',function(){document.getElementById('cover').style.display='none';document.getElementById('journey').style.display='block';snow();window.scrollTo(0,0)});
-  Array.prototype.forEach.call(document.querySelectorAll('.stop'),function(btn){btn.addEventListener('click',function(){var k=Number(btn.getAttribute('data-station')),c=cards[k];visited[k]=true;btn.classList.add('done');document.getElementById('panelTitle').textContent=c.title;document.getElementById('panelText').textContent=c.body;document.getElementById('panelSign').textContent=c.sign;document.getElementById('panel').style.display='block';document.getElementById('panel').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});if(visited.every(Boolean)){document.getElementById('final').style.display='block';snow()}})});
-  document.getElementById('close').addEventListener('click',function(){document.getElementById('panel').style.display='none';document.querySelector('.map').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
-  document.getElementById('replay').addEventListener('click',function(){visited=[false,false,false];Array.prototype.forEach.call(document.querySelectorAll('.stop'),function(b){b.classList.remove('done')});document.getElementById('panel').style.display='none';document.getElementById('final').style.display='none';document.querySelector('.ticket').scrollIntoView({behavior:reduce?'auto':'smooth'})});
-})();
-</script></body></html>
+    <div class="travel-progress"><span id="progress-label">0 / 7 个车厢已到访</span><span>所有车厢都可以重进</span></div>
+    <div class="progress-rail"><span id="progress-bar"></span></div>
+  </div>
+  <div class="route-title"><span>THE CARRIAGES</span><h2>今晚，想去哪节车厢？</h2><p>有些东西需要点一下、选一下、听一听。没有正确答案。</p></div>
+  <div class="carriages" id="carriages">
+    <button class="carriage" data-room="lost"><span class="number">01 / OBJECTS</span><span class="illustration">🧳</span><strong>失物招领处</strong><small>翻翻六个没丢的东西</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="ordinary"><span class="number">02 / STORY</span><span class="illustration">🌆</span><strong>普通日子站</strong><small>三个小岔路，随便选</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="dining"><span class="number">03 / DINER</span><span class="illustration">🍲</span><strong>夜班食堂</strong><small>熊的菜单有点长</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="radio"><span class="number">04 / RADIO</span><span class="illustration">📻</span><strong>零点调频</strong><small>找找车外的信号</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="court"><span class="number">05 / COURT</span><span class="illustration">⚖️</span><strong>熊的临时法庭</strong><small>三桩奇怪的小案件</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="postcard"><span class="number">06 / POSTCARD</span><span class="illustration">✉️</span><strong>车窗邮局</strong><small>选风景，真的寄给自己</small><span class="stamp">未到访</span></button>
+    <button class="carriage last" data-room="end"><span class="number">07 / NO TERMINUS</span><span class="illustration">🌙</span><strong>终点不设站</strong><small>有一封信，和一张可以保存的票根</small><span class="stamp">未到访</span></button>
+  </div>
+  <section id="room" class="room" hidden aria-live="polite"><div class="room-head"><div><span class="room-index" id="room-index"></span><h2 id="room-title"></h2><p id="room-description"></p></div><button id="close-room" class="quiet-btn" aria-label="返回车厢列表">返回车厢 ↑</button></div><div id="room-content"></div></section>
+  <footer class="journey-footer"><span>2027 · FOXBEAR NIGHT LINE</span><button id="restart" class="text-btn">重新检票（清除本机旅程记录）</button><p>这是一份礼物，不是任务。所有选择只保存在你的浏览器里。没有后台上传，也没有必须到达的终点。</p><a href="../">回到 Tool Shelf ↗</a></footer>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="secret" class="secret" hidden><div class="secret-card" role="dialog" aria-modal="true" aria-labelledby="secret-title"><span class="secret-icon">🐻</span><h2 id="secret-title">你真敲了三下啊。</h2><p>我就知道你会试。月亮当然没有门铃，是我躲在这儿等你敲的。<br><br>今天这个不用盖章。过来，抱一下。然后再去玩。</p><button id="secret-close" class="main-btn">好啦，知道了 ㅋㅋㅋ</button></div></div>
+<script src="./app.js" defer></script>
+</body>
+</html>
