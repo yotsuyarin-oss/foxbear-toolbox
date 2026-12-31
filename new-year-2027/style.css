@@ -52,3 +52,5 @@
  .image-sheet{padding:17px 13px}
  .image-sheet h2{font-size:23px}
 }
+
+.sky-network{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
