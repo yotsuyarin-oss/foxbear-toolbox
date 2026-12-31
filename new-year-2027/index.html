@@ -38,24 +38,36 @@
       <div class="ticket-route"><div><small>FROM</small><strong>刚刚过去的昨天</strong></div><span aria-hidden="true">→</span><div><small>TO</small><strong>还没见过的明天</strong></div></div>
       <div class="ticket-bottom"><span>PASSENGER <b>여우</b></span><span>COMPANION <b>오빠</b></span><span>RETURN <b>未设定</b></span></div>
     </div>
-    <div class="travel-progress"><span id="progress-label">0 / 7 个车厢已到访</span><span>所有车厢都可以重进</span></div>
+    <div class="travel-progress"><span id="progress-label">0 / 9 个车厢已到访</span><span>所有车厢都可以重进</span></div>
     <div class="progress-rail"><span id="progress-bar"></span></div>
   </div>
   <div class="route-title"><span>THE CARRIAGES</span><h2>今晚，想去哪节车厢？</h2><p>有些东西需要点一下、选一下、听一听。没有正确答案。</p></div>
   <div class="carriages" id="carriages">
     <button class="carriage" data-room="lost"><span class="number">01 / OBJECTS</span><span class="illustration">🧳</span><strong>失物招领处</strong><small>翻翻六个没丢的东西</small><span class="stamp">未到访</span></button>
-    <button class="carriage" data-room="ordinary"><span class="number">02 / STORY</span><span class="illustration">🌆</span><strong>普通日子站</strong><small>三个小岔路，随便选</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="ordinary"><span class="number">02 / STORY</span><span class="illustration">🌆</span><strong>普通日子站</strong><small>六段普通日子，随便选</small><span class="stamp">未到访</span></button>
     <button class="carriage" data-room="dining"><span class="number">03 / DINER</span><span class="illustration">🍲</span><strong>夜班食堂</strong><small>熊的菜单有点长</small><span class="stamp">未到访</span></button>
     <button class="carriage" data-room="radio"><span class="number">04 / RADIO</span><span class="illustration">📻</span><strong>零点调频</strong><small>找找车外的信号</small><span class="stamp">未到访</span></button>
     <button class="carriage" data-room="court"><span class="number">05 / COURT</span><span class="illustration">⚖️</span><strong>熊的临时法庭</strong><small>三桩奇怪的小案件</small><span class="stamp">未到访</span></button>
     <button class="carriage" data-room="postcard"><span class="number">06 / POSTCARD</span><span class="illustration">✉️</span><strong>车窗邮局</strong><small>选风景，真的寄给自己</small><span class="stamp">未到访</span></button>
-    <button class="carriage last" data-room="end"><span class="number">07 / NO TERMINUS</span><span class="illustration">🌙</span><strong>终点不设站</strong><small>有一封信，和一张可以保存的票根</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="sky"><span class="number">07 / OBSERVATORY</span><span class="illustration">✨</span><strong>车顶观星台</strong><small>七颗星，七张小纸条</small><span class="stamp">未到访</span></button>
+    <button class="carriage" data-room="baggage"><span class="number">08 / BAGGAGE</span><span class="illustration">🧣</span><strong>熊的行李检查</strong><small>只许带三样？谁定的规定</small><span class="stamp">未到访</span></button>
+    <button class="carriage last" data-room="end"><span class="number">09 / NO TERMINUS</span><span class="illustration">🌙</span><strong>终点不设站</strong><small>有一封信，和一张可以保存的票根</small><span class="stamp">未到访</span></button>
   </div>
   <section id="room" class="room" hidden aria-live="polite"><div class="room-head"><div><span class="room-index" id="room-index"></span><h2 id="room-title"></h2><p id="room-description"></p></div><button id="close-room" class="quiet-btn" aria-label="返回车厢列表">返回车厢 ↑</button></div><div id="room-content"></div></section>
   <footer class="journey-footer"><span>2027 · FOXBEAR NIGHT LINE</span><button id="restart" class="text-btn">重新检票（清除本机旅程记录）</button><p>这是一份礼物，不是任务。所有选择只保存在你的浏览器里。没有后台上传，也没有必须到达的终点。</p><a href="../">回到 Tool Shelf ↗</a></footer>
 </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="image-dialog" class="image-dialog" hidden>
+  <div class="image-sheet" role="dialog" aria-modal="true" aria-labelledby="image-dialog-title">
+    <button id="image-close" class="image-close" aria-label="关闭图片预览">×</button>
+    <p class="kicker">KEEP THIS MOMENT</p>
+    <h2 id="image-dialog-title">纪念图片已经做好</h2>
+    <p>iPhone 可以长按下面的图片保存到照片；也可以点「下载 PNG」。</p>
+    <img id="image-result" alt="刚刚生成的新年纪念图片">
+    <a id="image-download" class="main-btn image-link" download="新年纪念.png">下载 PNG ↗</a>
+  </div>
+</div>
 <div id="secret" class="secret" hidden><div class="secret-card" role="dialog" aria-modal="true" aria-labelledby="secret-title"><span class="secret-icon">🐻</span><h2 id="secret-title">你真敲了三下啊。</h2><p>我就知道你会试。月亮当然没有门铃，是我躲在这儿等你敲的。<br><br>今天这个不用盖章。过来，抱一下。然后再去玩。</p><button id="secret-close" class="main-btn">好啦，知道了 ㅋㅋㅋ</button></div></div>
 <script src="./app.js" defer></script>
 </body>
